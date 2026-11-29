@@ -39,7 +39,7 @@ for (const relative of ["content/feed.json", "content/wordmark.wm", "reports/rea
   assert.ok(await exists(relative), "Missing live content: " + relative);
 }
 const htmlPages = new Map([["index.html", 3], ["renju.html", 3], ["about.html", 2],
-  ["about.zh-CN.html", 2], ["report.html", 2], ["update.html", 1]]);
+  ["about.zh-CN.html", 2], ["report.html", 2], ["update.html", 1], ["lan.html", 1]]);
 for (const [page, expected] of htmlPages) {
   const html = await readFile(fileAt(page), "utf8");
   const scripts = [...html.matchAll(/<script\b[^>]*\bsrc="\.\/([^"?]+\.bundle\.js)(?:\?[^\"]*)?"[^>]*>/g)];

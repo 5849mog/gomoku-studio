@@ -1,13 +1,13 @@
 const BASE = new URL("./", self.location.href);
 const PREFIX = `gomoku-rapfi:${BASE.pathname}:`;
-const RELEASE = "2026.11.29.3";
+const RELEASE = "2026.11.29.4";
 const SHELL_PREFIX = `gomoku-shell:${BASE.pathname}:`;
-const VERSION = SHELL_PREFIX + "261129-v106";
+const VERSION = SHELL_PREFIX + "261129-v107";
 const ENGINE_CACHE = PREFIX + "engine-250615";
 const OFFLINE_MARKER = new URL("__engine_offline_ready__", BASE).href;
 const url = path => new URL(path, BASE).href;
 const SHELL_MARKER = url("__shell_ready__");
-const NAVIGATION_PAGES = new Set(["", "index.html", "renju.html", "about.html", "about.zh-CN.html", "report.html", "update.html"]);
+const NAVIGATION_PAGES = new Set(["", "index.html", "renju.html", "about.html", "about.zh-CN.html", "report.html", "update.html", "lan.html"]);
 const CORE = [
   ...Array.from(NAVIGATION_PAGES, path => path || "./"),
 
@@ -15,12 +15,12 @@ const CORE = [
   "favicon.svg", "styles.css?v=26", "game-modes.css?v=8", "opening.css?v=8",
   "enhancements.css?v=60", "ui-refinement.css?v=14", "quick-settings.css?v=2",
   "button-theme.css", "surface-theme.css", "play-polish.css?v=1", "remote-engine.css",
-  "about.css?v=7", "report.css?v=3", "app-release.js",
+  "about.css?v=7", "report.css?v=3", "lan.css", "app-release.js",
 
   // Published JavaScript bundles. The worker URL is loaded by the app bundle.
   "about.bundle.js?v=4", "report.bundle.js?v=2", "wordmark.bundle.js",
   "app-update.bundle.js?v=38", "update-page.bundle.js", "remote-engine-ui.bundle.js?v=46",
-  "opening-app.bundle.js", "engine.worker.bundle.js?v=46",
+  "opening-app.bundle.js", "lan-app.bundle.js", "engine.worker.bundle.js?v=46",
 
   // Visual assets and offline license notices.
   "assets/board-wood.svg", "assets/paper-fiber.svg",
@@ -36,10 +36,11 @@ const ASSET_INTEGRITY = {
   "about.bundle.js?v=4": "sha384-aDT62s2Y/YMfLzDMe3vTgEGahaoDu8xvf2VbF14S+fx8NhimOVzSji+Dwbr9uXaS",
   "report.bundle.js?v=2": "sha384-3gZ7bEz5o+GNBMMHOCugmpyeo4ZjCaebD2iHvVO+jlbd6MIqkmchHi3xpCdyovXq",
   "wordmark.bundle.js": "sha384-apPnfPuWNCRCHPEnfo16y+1h+9ofKMKDEzdsUe+vrA5kVkMbFnBADfXbNZ4LN8RD",
-  "app-update.bundle.js?v=38": "sha384-eFHwVSnMelNp9KzHzPX2EfYvV2e3ph0CeDe6bJsCMaVDqE0s7Fo+kfyZvKFP7QUk",
-  "update-page.bundle.js": "sha384-O785NGcPKBLyutiZWriB1viaMkWv8wM2IPPVyvPMG91Esr5vu4CUKitxrcDeYWoW",
+  "app-update.bundle.js?v=38": "sha384-DBVE0pzClKqKBHv0kljD7FQZNkMOaAiXOGkxdh4DUqBUo27iInziCzt7rtx5ihVL",
+  "update-page.bundle.js": "sha384-aU8cMoNfMSPmoovx2hN+lseGFviJBfg4/TijnwIYsRfGqGk1Re0MdltFOivux9hh",
   "remote-engine-ui.bundle.js?v=46": "sha384-yR6G+F0AUDhc9/FDf8zcFwokxKiMnHMpnaQ0aNDQCB6TTy/iB/j6+t7GVLe5Cgpl",
-  "opening-app.bundle.js": "sha384-REhAFCMoPdvg00RRl6Jg4CaT82DSd2HuEXDfQ0rN0TU+TPT+Zsh9bBosdK9YflVK",
+  "opening-app.bundle.js": "sha384-Vp+KhAwAutD5SiAQiqk3u/gnyEAUIWxo6eds5Qa3Aqsumc22jBSRW814Uqoe5qpl",
+  "lan-app.bundle.js": "sha384-GxdZ5GPXU43ZMiykR1bVGTtIsVc3OUcf5s1w0m4jK07uUnpfStw2THgieN1vaIiO",
   "engine.worker.bundle.js?v=46": "sha384-RcGfqU/6a73MtuzIa3nxTxZzMh+4K+2E5EdT4DUh81+a3blfgIQxJCwF6+9I6UDD"
 };
 // END GENERATED ASSET INTEGRITY

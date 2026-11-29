@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f5f2ea" />
+  <title>双人联机 · 五目</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles.css?v=26" />
+  <link rel="stylesheet" href="./lan.css" />
+  <script type="module" src="./lan-app.bundle.js" integrity="sha384-GxdZ5GPXU43ZMiykR1bVGTtIsVc3OUcf5s1w0m4jK07uUnpfStw2THgieN1vaIiO" crossorigin="anonymous"></script>
+</head>
+<body>
+  <main class="lan-shell">
+    <header class="lan-header"><a href="./">← 返回五目</a><span>五目 · 双人联机</span></header>
+    <div class="lan-layout">
+      <section class="lan-board-card" aria-label="联机棋盘">
+        <div class="lan-status"><strong id="status" role="status" aria-live="polite">先连接另一位玩家</strong><span id="turn"></span></div>
+        <div class="board-frame"><svg id="lanBoard" class="board-svg" viewBox="20 20 580 580" role="group" tabindex="0" aria-label="15 乘 15 五子棋棋盘，使用方向键选择交点并按回车落子"></svg></div>
+        <p id="boardHelp" class="lan-note">连接后轮流落子，黑棋先行。使用无禁手规则。</p>
+      </section>
+      <section class="lan-panel" aria-label="联机设置">
+        <div id="setup">
+          <p class="lan-eyebrow">设备直连</p><h1>和朋友下一局</h1>
+          <p class="lan-lead">两台设备接入同一网络。一方创建邀请，另一方加入，再交换一次回复码。</p>
+          <div class="lan-choice"><button id="host" type="button">创建邀请</button><button id="join" type="button" class="secondary">加入对局</button></div>
+          <section id="exchange" hidden>
+            <p id="instructions"></p>
+            <label for="outgoing" id="outLabel">连接码</label>
+            <textarea id="outgoing" rows="4" readonly spellcheck="false"></textarea>
+            <div class="lan-choice"><button id="copy" type="button" class="secondary">复制连接码</button><button id="share" type="button" class="secondary" hidden>分享连接码</button></div>
+            <label for="incoming" id="inLabel">对方的连接码</label>
+            <textarea id="incoming" rows="4" spellcheck="false" placeholder="在这里粘贴"></textarea>
+            <button id="submit" type="button">继续连接</button>
+            <button id="cancel" type="button" class="lan-cancel secondary">重新开始</button>
+          </section>
+          <p id="message" class="lan-note" role="status" aria-live="polite"></p>
+          <p class="lan-note">无需账号，也不使用中转服务器；连接码只分享给对局伙伴。同一网络仍可能因路由器隔离或浏览器限制而无法连接。</p>
+        </div>
+        <div id="connected" hidden><p class="lan-eyebrow">设备已连接</p><h1 id="identity"></h1><p class="lan-lead">双方轮流落子。关闭页面或断开连接会结束本次联机。</p><button id="disconnect" type="button" class="secondary">结束联机</button></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
