@@ -38,8 +38,8 @@ jobs:
         run: npm run test:engine-message
       - name: Build current release assets for verification
         run: npm run prepare:release
-      - name: Real engine and workflow checks
-        run: npm run test:features
+      - name: Real engine background and cancellation checks
+        run: node scripts/engine-real-lifecycle-qa.js
       - name: Protected release and offline play
         if: always()
         run: npm run test:protected
