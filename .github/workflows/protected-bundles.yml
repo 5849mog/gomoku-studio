@@ -11,11 +11,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm run prepare:release
       - run: npm run check:protected
       - run: node --test tests/protection-seed.test.js tests/protection-decoys.test.js tests/release-version.test.js tests/service-worker.test.js tests/release-notes.test.js tests/app-update.test.js tests/remote-gateway.test.js tests/remote-http.test.js tests/remote-engine.test.js tests/remote-ui.test.js tests/wordmark.test.js
       - name: Build the GitHub Pages output
@@ -33,3 +36,14 @@ jobs:
           GOMOKU_SITE_ROOT="$PWD/_site" npm run test:protected
           GOMOKU_SITE_ROOT="$PWD/_site" npm run test:protected-remote
           npm run test:dev-source
+      - name: Engine delivery browser checks
+        shell: bash
+        run: |
+          npm run test:engine-message-simulation
+          cp engine.js /tmp/gomoku-current-engine.js
+          git show 419c4ef296aeb9ab3c85e95854e14e4e1aeaa585:engine.js > engine.js
+          node scripts/engine-message-qa.js --baseline
+          cp /tmp/gomoku-current-engine.js engine.js
+          npm run test:engine-message
+          npm run test:features
+          npm run test:upgrade
