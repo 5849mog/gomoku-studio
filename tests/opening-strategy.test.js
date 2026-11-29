@@ -140,12 +140,17 @@ test("cancelled hypothetical opening search propagates and cannot produce a deci
   assert.equal(calls,2);assert.equal(JSON.stringify(session.record()),before);
 });
 
-test("published WASM comparison matches the shipped strategy and keeps its estimates separate from match results", async () => {
+test("historical WASM comparison matches its original sources and keeps estimates separate from match results", async () => {
   const digest=data=>createHash("sha256").update(data).digest("hex");
   const report=JSON.parse(await readFile(new URL("../reports/opening-strength-v35.json",import.meta.url),"utf8"));
   assert.equal(report.cases.length,10);
   assert.equal(report.casesSha256,digest(JSON.stringify(report.cases)));
-  for(const [path,hash] of Object.entries(report.sources)) assert.equal(hash,digest(await readFile(new URL("../"+path,import.meta.url))));
+  // The previous release changed recommendation filtering. Preserve the exact
+  // source used by this historical report rather than relabelling its results.
+  for(const [path,hash] of Object.entries(report.sources)) {
+    const source = path === "recommendations.js" ? "fixtures/recommendations-v35.txt" : "../" + path;
+    assert.equal(hash,digest(await readFile(new URL(source,import.meta.url))));
+  }
   for(const budget of [1000,5000]) {
     const pair=report.cases.filter(entry=>entry.name==="taraguchi-fifth-swap"&&entry.budget===budget);
     assert.equal(pair.length,2);assert.ok(pair.find(entry=>entry.policy==="v34").utility<.25);
