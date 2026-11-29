@@ -41,8 +41,11 @@ jobs:
       - name: Real engine and workflow checks
         run: npm run test:features
       - name: Protected release and offline play
+        if: always()
         run: npm run test:protected
       - name: Remote transport integration
+        if: always()
         run: npm run test:protected-remote
       - name: Existing offline upgrade
+        if: always()
         run: npm run test:upgrade
