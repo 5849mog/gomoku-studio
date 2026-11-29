@@ -48,4 +48,6 @@ jobs:
           npm run test:engine-message
           node scripts/engine-real-lifecycle-qa.js
           npm run test:upgrade
-          GOMOKU_UPGRADE_FROM=1094bbbdb6297aa791641650acec48e2a0ff893c npm run test:upgrade
+          for attempt in 1 2 3; do
+            GOMOKU_UPGRADE_FROM=1094bbbdb6297aa791641650acec48e2a0ff893c npm run test:upgrade
+          done
