@@ -94,6 +94,8 @@ npm run dev
 
 发布网页加载仓库中生成的 `*.bundle.js`。准备发布时，更新 `app-release.js` 中的 `APP_VERSION` 和 `content/feed.json` 的最新日志，再运行 `npm run prepare:release`：命令会自动同步 Service Worker 版本并递增缓存代号，生成兼容页面、混淆文件、校验值和排除清单，再检查构建结果。检查后将源码与生成文件一起提交。`npm run test:protected` 使用真实引擎和离线缓存验证发布文件（必要时设置 `CHROME_PATH`）。主程序和引擎工作线程包含反调试，打开开发者工具可能暂停页面。混淆会增加分析运行代码的难度，但本仓库的源码仍然公开，浏览器收到的代码也无法彻底隐藏。
 
+`npm run audit:release` 可单独查看发布文件大小、常见命名特征和源码映射引用；这是本地诊断，不会监视玩家，也不能判定代码无法被逆向。每次 `npm run prepare:release` 也会自动执行这项检查。
+
 构建时还会生成 `_config.yml`，阻止 GitHub Pages 发布根目录下未混淆的 JavaScript 以及开发、测试目录。可以用 `node scripts/verify-published.js _site` 验证发布目录和所需引擎文件。这个配置只影响网站发布，GitHub 公开仓库仍可查看源码。
 
 主程序和引擎工作线程使用两层字符串处理、间接解码调用和少量本地运行但不使用结果的诱饵代码；部分开局和远程连接模块还在打包前使用各自独立的字符串表。生成的页面通过 SHA-384 SRI 校验入口脚本；Service Worker 在启用新版本前校验缓存中的脚本与引擎工作线程。校验失败时不会启用新版本，旧缓存和棋局会保留。这些校验依赖页面和 Service Worker 本身可信；控制浏览器的人可以修改或绕过它们。诱饵不会收集数据或修改用户文件。

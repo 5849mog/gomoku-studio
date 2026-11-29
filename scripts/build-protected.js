@@ -41,7 +41,7 @@ const protectedModules = {
       const source = await readFile(filename, "utf8");
       const contents = JavaScriptObfuscator.obfuscate(source, {
         compact: true, stringArray: true, stringArrayEncoding: ["base64"], stringArrayThreshold: 0.85,
-        identifierNamesGenerator: "mangled-shuffled",
+        identifierNamesGenerator: "mangled",
         controlFlowFlattening: false, selfDefending: false, debugProtection: false, renameGlobals: false,
         seed: protectionSeed("module:" + path.basename(filename), source), target: "browser"
       }).getObfuscatedCode();
@@ -65,7 +65,7 @@ for (const entry of entries) {
   // transform it; all material remains recoverable on a controlled client.
   const intermediate = entry.antiDebug ? JavaScriptObfuscator.obfuscate(layered, {
     compact: true, stringArray: true, stringArrayEncoding: ["base64"], stringArrayThreshold: 1,
-    identifierNamesGenerator: "mangled-shuffled",
+    identifierNamesGenerator: "mangled",
     controlFlowFlattening: false, selfDefending: false, debugProtection: false,
     renameGlobals: false, seed: protectionSeed("inner:" + entry.output, layered), target: "browser"
   }).getObfuscatedCode() : bundled;
@@ -73,7 +73,7 @@ for (const entry of entries) {
     compact: true, controlFlowFlattening: true, controlFlowFlatteningThreshold: 0.15,
     debugProtection: Boolean(entry.antiDebug),
     debugProtectionInterval: entry.antiDebug ? 3000 : 0,
-    identifierNamesGenerator: "mangled-shuffled", numbersToExpressions: true,
+    identifierNamesGenerator: "mangled", numbersToExpressions: true,
     renameGlobals: false, selfDefending: true,
     seed: protectionSeed((entry.antiDebug ? "outer:" : "") + entry.output, intermediate),
     sourceMap: false, splitStrings: true, splitStringsChunkLength: 10,
