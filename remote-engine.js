@@ -35,8 +35,16 @@ function clientId() {
 
 // Worker-shaped transport: retain all existing GomokuEngine validation,
 // request generations, state callbacks and cancellation for both web pages.
-export class RemoteWorker {
+class RemoteWorkerEvents extends EventTarget {
+  emitMessage(data) {
+    this.dispatchEvent(new MessageEvent("message", { data }));
+    this.onmessage?.({ data });
+  }
+}
+
+export class RemoteWorker extends RemoteWorkerEvents {
   constructor(settings, { WebSocketImpl = globalThis.WebSocket, id = clientId(), onWelcome = () => {} } = {}) {
+    super();
     this.settings = settings; this.queue = []; this.closed = false; this.welcomed = false;
     this.socket = new WebSocketImpl(remoteAddress(settings.url));
     this.timer = setTimeout(() => this.fail("无法连接电脑，请确认电脑服务与远程通道正在运行"), 10000);
@@ -55,7 +63,7 @@ export class RemoteWorker {
         } else {
           if (!this.welcomed) throw Error("电脑服务尚未认证");
           if (data.type === "ready") changed({ state: "ready", ...data });
-          this.onmessage?.({ data });
+          this.emitMessage(data);
         }
       } catch (error) { this.fail(error.message); }
     });
@@ -71,15 +79,16 @@ export class RemoteWorker {
   }
   fail(message) {
     if (this.closed) return; changed({ state: "error", message });
-    this.onmessage?.({ data: { type: "error", message } }); this.terminate();
+    this.emitMessage({ type: "error", message }); this.terminate();
   }
   terminate() { if (this.closed) return; this.closed = true; clearTimeout(this.timer); this.queue.length = 0; this.socket.close(); }
 }
 
 export const usesHttpRelay = settings => /\.(?:run\.pinggy-free\.link|free\.pinggy\.net)$/.test(new URL(remoteAddress(settings.url)).hostname);
 
-export class HttpRemoteWorker {
+export class HttpRemoteWorker extends RemoteWorkerEvents {
   constructor(settings, { fetchImpl = globalThis.fetch, id = clientId(), onWelcome = () => {} } = {}) {
+    super();
     this.closed = false; this.welcomed = false; this.queue = []; this.controller = new AbortController();
     this.session = crypto.randomUUID(); this.sequence = Promise.resolve(); this.settings = settings;
     const address = new URL(remoteAddress(settings.url)); address.protocol = address.protocol === "wss:" ? "https:" : "http:";
@@ -112,7 +121,7 @@ export class HttpRemoteWorker {
         } else {
           if (!this.welcomed) throw Error("电脑服务尚未认证");
           if (data.type === "ready") changed({ state: "ready", ...data });
-          this.onmessage?.({ data });
+          this.emitMessage(data);
         }
       }
     }
@@ -125,7 +134,7 @@ export class HttpRemoteWorker {
   }
   fail(message) {
     if (this.closed) return; changed({ state: "error", message });
-    this.onmessage?.({ data: { type: "error", message } }); this.terminate();
+    this.emitMessage({ type: "error", message }); this.terminate();
   }
   terminate() {
     if (this.closed) return; this.closed = true; clearTimeout(this.timer); this.queue.length = 0;
