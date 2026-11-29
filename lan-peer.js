@@ -35,10 +35,14 @@ export function createLanPeer({ onOpen, onMessage, onClose }) {
   // No STUN, TURN, signalling service, or network request to third parties.
   const pc = new RTCPeerConnection({ iceServers: [] });
   let channel, closed = false, opened = false;
-  const close = reason => {
+  const close = (reason, notifyPeer = false) => {
     if (closed) return;
     closed = true;
-    try { channel?.close(); } finally { pc.close(); }
+    const dispose = () => { try { channel?.close(); } finally { pc.close(); } };
+    if (notifyPeer && channel?.readyState === 'open') {
+      try { channel.send(JSON.stringify({ type: 'leave' })); setTimeout(dispose, 300); }
+      catch { dispose(); }
+    } else dispose();
     onClose?.(reason, opened);
   };
   function attach(next) {
@@ -47,7 +51,11 @@ export function createLanPeer({ onOpen, onMessage, onClose }) {
     channel.addEventListener('open', () => { if (!closed) { opened = true; onOpen?.(); } });
     channel.addEventListener('message', event => {
       if (closed || typeof event.data !== 'string' || event.data.length > 1024) return close('收到无效消息');
-      try { onMessage?.(JSON.parse(event.data)); } catch { close('棋局不同步，已停止对局'); }
+      try {
+        const message = JSON.parse(event.data);
+        if (message?.type === 'leave') { close('对方已结束联机'); return; }
+        onMessage?.(message);
+      } catch { close('棋局不同步，已停止对局'); }
     });
     channel.addEventListener('close', () => close('连接已断开'));
     channel.addEventListener('error', () => close('连接发生错误'));
@@ -62,6 +70,6 @@ export function createLanPeer({ onOpen, onMessage, onClose }) {
     async answer(code) { await pc.setRemoteDescription(decode(code, 'offer')); await pc.setLocalDescription(await pc.createAnswer()); return localCode(); },
     async accept(code) { await pc.setRemoteDescription(decode(code, 'answer')); },
     send(value) { if (closed || channel?.readyState !== 'open') throw new Error('连接已断开'); channel.send(JSON.stringify(value)); },
-    close() { close('已结束连接'); }
+    close() { close('已结束连接', true); }
   };
 }

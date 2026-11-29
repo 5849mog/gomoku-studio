@@ -33,7 +33,7 @@ try {
     assert.equal(await page.locator('#lanBoard [data-stone]').count(), 9);
   }
   await host.locator('#disconnect').click();
-  await guest.getByText(/连接已断开|连接失败或已断开/).waitFor({timeout:10000});
+  await guest.getByText(/对方已结束联机/).waitFor({timeout:10000});
   assert.deepEqual(errors, []);
   console.log(`PASS ${source ? 'source' : 'published'}: WebRTC offer/answer, invalid code, two peers, win and disconnect`);
 } finally { await Promise.all(contexts.map(c => c.close())); await browser.close(); await new Promise(r => server.close(r)); }

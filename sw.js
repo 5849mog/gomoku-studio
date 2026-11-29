@@ -40,7 +40,7 @@ const ASSET_INTEGRITY = {
   "update-page.bundle.js": "sha384-aU8cMoNfMSPmoovx2hN+lseGFviJBfg4/TijnwIYsRfGqGk1Re0MdltFOivux9hh",
   "remote-engine-ui.bundle.js?v=46": "sha384-yR6G+F0AUDhc9/FDf8zcFwokxKiMnHMpnaQ0aNDQCB6TTy/iB/j6+t7GVLe5Cgpl",
   "opening-app.bundle.js": "sha384-Vp+KhAwAutD5SiAQiqk3u/gnyEAUIWxo6eds5Qa3Aqsumc22jBSRW814Uqoe5qpl",
-  "lan-app.bundle.js": "sha384-GxdZ5GPXU43ZMiykR1bVGTtIsVc3OUcf5s1w0m4jK07uUnpfStw2THgieN1vaIiO",
+  "lan-app.bundle.js": "sha384-kYQBfR5DPQE1f7pOR4Op1iL2xihYBNY+8Mq8vBb7fD0JjuaqmpTNNLspptwfCsHA",
   "engine.worker.bundle.js?v=46": "sha384-RcGfqU/6a73MtuzIa3nxTxZzMh+4K+2E5EdT4DUh81+a3blfgIQxJCwF6+9I6UDD"
 };
 // END GENERATED ASSET INTEGRITY
