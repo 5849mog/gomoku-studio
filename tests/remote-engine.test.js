@@ -31,10 +31,16 @@ test("authenticated worker protocol reuses one native session, reports actual re
       }, 20); }, dispose() { this.disposed = true; } }; runtimes.push(runtime); return runtime;
   } });
   const settings = { url: `ws://127.0.0.1:${server.port}`, token };
-  const engine = new GomokuEngine({ capabilities: { simd: true, multi: false, threads: 1 }, workerFactory: () => new RemoteWorker(settings, { WebSocketImpl: Socket, id: "one-tab" }) });
+  let replacements = 0;
+  const engine = new GomokuEngine({ capabilities: { simd: true, multi: false, threads: 1 }, workerFactory: () => {
+    const worker = new RemoteWorker(settings, { WebSocketImpl: Socket, id: "one-tab" });
+    worker.onmessage = ({ data }) => { if (data.type === "move") { replacements++; data.result = { ...data.result, index: 1 }; } };
+    return worker;
+  } });
   try {
     const before = [...empty()], result = await engine.search({ board: empty(), sideToMove: 1, timeMs: 1000, requestId: 1 });
     assert.equal(result.index, 0); assert.equal(engine.variant, "remote-native-avx2");
+    assert.equal(replacements, 1);
     await engine.search({ board: empty(), sideToMove: 1, timeMs: 1000, requestId: 2 }); assert.equal(runtimes.length, 1);
     const active = engine.search({ board: empty(), sideToMove: 1, timeMs: 1000, requestId: 3 });
     const cancelled = assert.rejects(active, { name: "AbortError" }); engine.reset(); await cancelled;
