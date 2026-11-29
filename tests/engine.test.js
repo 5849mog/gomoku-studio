@@ -169,3 +169,39 @@ test("recommendations are read-only, reuse the worker and reject malformed alter
     await assert.rejects(job, /无效推荐/); engine.dispose();
   }
 });
+
+class EventWorker extends EventTarget {
+  sent = [];
+  postMessage(message) { this.sent.push(message); }
+  terminate() { this.terminated = true; }
+  send(data) { const event = new MessageEvent("message", { data }); this.dispatchEvent(event); this.onmessage?.(event); }
+}
+test("independent listener survives onmessage replacement on multiple workers", async () => {
+  const workers = [], engines = Array.from({ length: 2 }, () => new GomokuEngine({
+    workerFactory: () => { const worker = new EventWorker(); workers.push(worker); return worker; }
+  }));
+  const jobs = engines.map((e, i) => e.search({ board: position(), sideToMove: 2, requestId: i + 1 }));
+  workers.forEach(w => w.send({ type: "ready" })); await Promise.resolve();
+  let replacements = 0;
+  for (const worker of workers) {
+    const previous = worker.onmessage;
+    worker.onmessage = event => {
+      if (event.data.type !== "move") return previous?.(event);
+      replacements++;
+      previous?.({ data: { ...event.data, result: { ...event.data.result, index: 0 } } });
+    };
+  }
+  workers.forEach((w, i) => w.send({ type: "move", requestId: i + 1, result: { index: 113 + i } }));
+  assert.deepEqual((await Promise.all(jobs)).map(result => result.index), [113, 114]);
+  assert.equal(replacements, 2); engines.forEach(e => e.dispose());
+});
+test("search copies and checks the allowed range for moves and recommendations", async () => {
+  for (const result of [{ index: 114, recommendations: [{ index: 113 }] }, { index: 113, recommendations: [{ index: 113 }, { index: 114 }] }]) {
+    const { engine, workers } = setup(), allowedMoves = [113, 127];
+    const job = engine.search({ board: position(), sideToMove: 2, requestId: 1, multiPV: 2, allowedMoves });
+    allowedMoves.push(114); workers[0].send({ type: "ready" }); await Promise.resolve();
+    assert.deepEqual(workers[0].sent.at(-1).allowedMoves, [113, 127]);
+    workers[0].send({ type: "move", requestId: 1, result });
+    await assert.rejects(job, /无效/); engine.dispose();
+  }
+});
