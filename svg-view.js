@@ -1,10 +1,27 @@
+// Keep render bookkeeping out of the live document, while retaining element identity.
+const viewKeys = new WeakMap();
+
+function rememberKey(element) {
+  const key = element.getAttribute("data-view-key");
+  if (key !== null) {
+    viewKeys.set(element, key);
+    element.removeAttribute("data-view-key");
+  }
+  return viewKeys.get(element) ?? element.getAttribute("id");
+}
+
+export function rememberSvgViewKeys(root) {
+  if (root?.getAttribute) rememberKey(root);
+  root?.querySelectorAll?.("[data-view-key]").forEach(rememberKey);
+}
+
 // Keep live SVG elements connected so CSS/Web Animations retain their timelines.
 // Repeated shapes use explicit keys; unique shapes can use their tag and class.
 export function syncSvgChildren(parent, children) {
   const keyed = elements => {
     const counts = new Map();
     return Array.from(elements, element => {
-      const explicit = element.getAttribute("data-view-key") ?? element.getAttribute("id");
+      const explicit = rememberKey(element);
       const base = `${element.localName}:${explicit ?? element.getAttribute("class") ?? ""}`;
       const ordinal = counts.get(base) ?? 0;
       counts.set(base, ordinal + 1);
@@ -38,6 +55,7 @@ export function syncSvgChildren(parent, children) {
       if (next.children.length || current.children.length) syncSvgChildren(current, next.children);
       else if (current.textContent !== next.textContent) current.textContent = next.textContent;
     }
+    if (!current) rememberSvgViewKeys(element);
     if (element !== cursor) parent.insertBefore(element, cursor);
     cursor = element.nextElementSibling;
   }

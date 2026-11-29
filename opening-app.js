@@ -264,6 +264,7 @@ function spectatorStatus() {
   if (session.decision || session.offerCount || session.stage === "choose") return "AI 对决 · 正在处理开局";
   return `AI 对决 · ${colorName(session.color)}棋思考中`;
 }
+const flowContentKeys = new WeakMap();
 function renderFlow(previewText, watching) {
   const flow = watching ? { title: spectatorStatus(), note: "双方由同一引擎轮流操作，可随时暂停或结束接管。", actions: [] }
     : openingFlow(session, { busy, state, advice, forbidden: forbiddenInput });
@@ -294,8 +295,8 @@ function renderFlow(previewText, watching) {
     root.dataset.playState = playState();
     root.toggleAttribute("data-restart", restartRequested);
     const key = JSON.stringify({ flow, stage: session.stage, busy, manual: manualTurn() });
-    if (root.dataset.contentKey === key) continue;
-    root.dataset.contentKey = key; root.dataset.stage = session.stage;
+    if (flowContentKeys.get(root) === key) continue;
+    flowContentKeys.set(root, key); root.dataset.stage = session.stage;
     root.dataset.actions = String(flow.actions.length); root.title = flow.note;
     const focused = root.contains(document.activeElement) ? document.activeElement : null;
     let nextFocus;

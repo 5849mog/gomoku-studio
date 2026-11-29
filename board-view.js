@@ -1,6 +1,6 @@
 import { SIZE, winningLines } from "./game-rules.js";
 import { fitBoardToSlot } from "./board-layout.js";
-import { syncSvgChildren } from "./svg-view.js";
+import { rememberSvgViewKeys, syncSvgChildren } from "./svg-view.js";
 
 const PAD = 46;
 const STEP = 528 / (SIZE - 1);
@@ -246,7 +246,10 @@ function renderBoard(boardSvg, state, idPrefix) {
       .replace(/url\(#(woodSurface|blackStone|whiteStone|stoneShadow)\)/g, (_, id) => `url(#${idPrefix}${id})`)
       .replace('class="board-surface"', `class="board-surface" style="fill:url(#${idPrefix}woodSurface)"`);
   }
-  if (!boardSvg.children?.length || !boardSvg.ownerDocument?.createElementNS) boardSvg.innerHTML = svg;
+  if (!boardSvg.children?.length || !boardSvg.ownerDocument?.createElementNS) {
+    boardSvg.innerHTML = svg;
+    if (boardSvg.ownerDocument?.createElementNS) rememberSvgViewKeys(boardSvg);
+  }
   else {
     const next = boardSvg.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
     next.innerHTML = svg;

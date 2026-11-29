@@ -83,6 +83,19 @@ test('freestyle simple-mode retry preserves the existing stone and continues the
 });
 
 const settled = async () => { for (let n = 0; n < 24; n++) await flush(); };
+test('flow render bookkeeping is not exposed on live elements and game actions still update them', async () => {
+ const f=await environment('index.html',{holdSearch:true});
+ try {
+  await f.load();
+  const flows=[document.querySelector('#openingFlow'),document.querySelector('#simpleOpeningFlow')];
+  assert.ok(flows.every(root=>root && !root.hasAttribute('data-content-key')));
+  const before=flows.map(root=>root.textContent);
+  document.querySelector('#boardSvg [data-index="112"]').dispatchEvent(new f.dom.window.MouseEvent('click',{bubbles:true}));
+  await settled();
+  assert.ok(flows.some((root,index)=>root.textContent!==before[index]));
+  assert.ok(flows.every(root=>!root.hasAttribute('data-content-key')));
+ } finally { f.close(); }
+});
 function savedSession(f) { return replaySession(JSON.parse(localStorage.getItem(f.storageKey)).record); }
 function clickPoint(f, index) { document.querySelector(`#boardSvg [data-index="${index}"]`).dispatchEvent(new f.dom.window.MouseEvent('click', { bubbles: true })); }
 function publishHints(worker, indices=[110,111,113], job=worker.ponderJob) {
