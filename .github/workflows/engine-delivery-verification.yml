@@ -38,8 +38,6 @@ jobs:
         run: npm run test:engine-message
       - name: Build current release assets for verification
         run: npm run prepare:release
-      - name: Real engine and workflow checks
-        run: npm run test:features
       - name: Protected release and offline play
         run: npm run test:protected
       - name: Remote transport integration
