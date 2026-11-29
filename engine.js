@@ -91,7 +91,7 @@ export class GomokuEngine {
               this.fail(new Error("引擎返回了无效落点"));
               return;
             }
-            if (pending.multiPV > 1 && (!Array.isArray(result.recommendations)
+            if ((pending.multiPV === 2 || result.recommendations !== undefined) && (!Array.isArray(result.recommendations)
               || result.recommendations.length < 1 || result.recommendations.length > pending.multiPV
               || result.recommendations.some(move => !move || !isAllowed(move.index))
               || new Set(result.recommendations.map(move => move.index)).size !== result.recommendations.length)) {
