@@ -54,7 +54,8 @@
     "test:dev-source": "node scripts/dev-source-qa.js",
     "test:engine-message": "node scripts/engine-message-qa.js",
     "test:engine-message-simulation": "node scripts/engine-message-simulation.js",
-    "test:protected-remote": "node scripts/protected-remote-qa.js"
+    "test:protected-remote": "node scripts/protected-remote-qa.js",
+    "audit:release": "node scripts/release-surface.js"
   },
   "devDependencies": {
     "jsdom": "27.4.0",

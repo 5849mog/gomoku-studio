@@ -20,13 +20,20 @@ const oldCache=cacheName(oldSource),newCache=cacheName(currentSource);
 const markedOldWorker=oldSource.replace('fetch(request, { cache: "no-store" })',
  'fetch(request, { cache: "no-store", headers: { "X-Gomoku-QA-Worker": "previous" } })');
 assert.notEqual(markedOldWorker,oldSource);
-let stage='old',newModelRequests=0;
+const legacyWorkerFile = oldSource.includes('engine.worker.protected.js') ? 'engine.worker.protected.js' : null;
+let stage='old',newModelRequests=[],oldWorkerRequests=[];
 const server=http.createServer(async(req,res)=>{
  try{
   const name=new URL(req.url,'http://localhost').pathname.replace(/^\/plain\//,'')||'index.html';
   if(name.split('/').some(x=>x.startsWith('.'))){res.writeHead(403);res.end();return;}
   const model=name.startsWith('engine/');
-  if(stage==='new'&&model&&/\.(?:wasm|data|part)$/.test(name)&&req.headers['x-gomoku-qa-worker']!=='previous')newModelRequests++;
+  if(stage==='new'&&model&&/\.(?:wasm|data|part)$/.test(name)&&req.headers['x-gomoku-qa-worker']!=='previous') {
+   const request={name, destination:req.headers['sec-fetch-dest'], referer:req.headers.referer};
+   // A worker started by the previous page can still finish its own fetches.
+   // Only its distinct, verified old URL is attributed to that page.
+   const isOldWorker=legacyWorkerFile && req.headers.referer && new URL(req.headers.referer).pathname.endsWith('/'+legacyWorkerFile);
+   (isOldWorker ? oldWorkerRequests : newModelRequests).push(request);
+  }
   const bytes=stage==='old'&&!model?(name==='sw.js'?markedOldWorker:prior(name)):await readFile(path.join(root,name));
   res.setHeader('Content-Type',({'.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.wasm':'application/wasm','.svg':'image/svg+xml','.ttf':'font/ttf'})[path.extname(name)]||'application/octet-stream');
   res.setHeader('Cache-Control',name==='sw.js'?'no-cache':'public, max-age=3600');res.end(bytes);
@@ -59,7 +66,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('#simpleQuickTools [data-app-update]')?.textContent==='刷新使用新版');
  await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.locator('#simpleQuickTools [data-app-update]').click()]);await ready(2);
  assert.equal(await page.locator('#simpleUndoButton').count(),1);assert.equal(await page.locator('#simpleColorLabel').textContent(),'对局');
- const cached=await page.evaluate(async name=>{const c=await caches.open(name);return Promise.all(['index.html','renju.html','opening-app.protected.js','update-page.protected.js','button-theme.css'].map(async path=>({path,text:await(await c.match(new URL(path,location.href).href)).text()})));},newCache);
+ const cached=await page.evaluate(async name=>{const c=await caches.open(name);return Promise.all(['index.html','renju.html','opening-app.bundle.js','update-page.bundle.js','button-theme.css'].map(async path=>({path,text:await(await c.match(new URL(path,location.href).href)).text()})));},newCache);
  for(const f of cached)assert.equal(f.text,await readFile(path.join(root,f.path),'utf8'));
  for (const path of ['app.js', 'opening-app.js']) assert.equal(await page.evaluate(async ({name,path})=>Boolean(await(await caches.open(name)).match(new URL(path,location.href).href)),{name:newCache,path}),false);
  pass('User update control loads one complete interface with the old two stones preserved');
@@ -81,7 +88,7 @@ try{
   });
  },newCache);
  pass('A missing page cache is repaired without removing pinned engine files');
- assert.equal(newModelRequests,0);pass('Pinned engine models are reused without downloading again');
+ assert.deepEqual(newModelRequests,[],'Unexpected model downloads: '+JSON.stringify(newModelRequests));pass(`Pinned engine models are reused without downloading again (${oldWorkerRequests.length} previous-worker requests excluded)`);
  await ctx.setOffline(true);await page.goto(new URL('?view=simple&computer-launch=1',page.url()).href);await ready(2);
  await page.locator('[data-index="97"]').tap();await page.locator('[data-index="97"]').tap();await ready(4);
  await page.locator('#simpleUndoButton').tap();await ready(2);

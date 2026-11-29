@@ -38,8 +38,8 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('[data-stone][data-color="2"]').length === 1, null, { timeout: 45000 });
   await ready();
   console.log("PASS recommendations and undo");
-  assert.ok(workers.some(url => url.includes("engine.worker.protected.js")), "game must use the protected worker");
-  assert.ok(requests.some(url => url.includes("opening-app.protected.js")));
+  assert.ok(workers.some(url => url.includes("engine.worker.bundle.js")), "game must use the protected worker");
+  assert.ok(requests.some(url => url.includes("opening-app.bundle.js")));
   assert.equal(requests.some(url => /\/opening-app\.js(?:\?|$)/.test(url)), false);
   assert.ok(await page.evaluate(() => localStorage.getItem("gomoku-opening:/plain/:v1")));
   await page.reload(); await ready();
@@ -119,7 +119,7 @@ try {
   let target;
   for (let i = 0; i < 40 && !target; i++) {
     const { targetInfos } = await cdp.send("Target.getTargets");
-    target = targetInfos.find(item => item.type === "worker" && item.url.includes("engine.worker.protected.js"));
+    target = targetInfos.find(item => item.type === "worker" && item.url.includes("engine.worker.bundle.js"));
     if (!target) await new Promise(resolve => setTimeout(resolve, 250));
   }
   assert.ok(target, "protected engine worker did not start");
@@ -154,12 +154,12 @@ try {
     delete headers["content-length"]; delete headers["content-encoding"];
     await route.fulfill({ response, headers, body: Buffer.concat([bytes, Buffer.from("\n/* altered */\n")]) });
   };
-  await tamperPage.route("**/opening-app.protected.js", modify);
+  await tamperPage.route("**/opening-app.bundle.js", modify);
   await tamperPage.goto(origin);
   await tamperPage.waitForFunction(() => document.querySelector("#stateText")?.textContent === "页面资源校验失败，请联网刷新", null, { timeout: 20000 });
   assert.equal(await tamperPage.locator("#boardSvg").getAttribute("data-stage"), null);
   assert.equal(await tamperPage.evaluate(() => localStorage.getItem("gomoku-integrity-test")), "keep");
-  await tamperPage.route("**/update-page.protected.js", modify);
+  await tamperPage.route("**/update-page.bundle.js", modify);
   await tamperPage.goto(new URL("update.html", origin).href);
   await tamperPage.waitForFunction(() => document.querySelector("[data-app-version]")?.textContent === "更新组件校验失败，请联网刷新此页。", null, { timeout: 20000 });
   assert.equal(await tamperPage.evaluate(() => localStorage.getItem("gomoku-integrity-test")), "keep");

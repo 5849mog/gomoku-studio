@@ -13,7 +13,7 @@ let server, browser, context;
 try {
   await cp(root, scratch, { recursive: true, filter: name => {
     const relative = path.relative(root, name);
-    return !omitted.has(relative.split(path.sep)[0]) && !name.endsWith(".protected.js");
+    return !omitted.has(relative.split(path.sep)[0]) && !name.endsWith(".bundle.js");
   } });
   server = await createDevServer({ port: 0, isolated: false, root: scratch, source: true });
   const origin = `http://127.0.0.1:${server.address().port}/__source__/`;
@@ -27,7 +27,7 @@ try {
   assert.equal(await page.evaluate(() => globalThis.__GOMOKU_SOURCE_DEV__), true);
   assert.equal(await page.evaluate(() => globalThis.__SOURCE_QA_PROBE__), undefined);
   assert.ok(requests.some(url => /\/opening-app\.js(?:\?|$)/.test(url)));
-  assert.equal(requests.some(url => /\.protected\.js(?:\?|$)/.test(url)), false);
+  assert.equal(requests.some(url => /\.bundle\.js(?:\?|$)/.test(url)), false);
   assert.equal(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length), 0);
   await page.locator("#timeSelect").selectOption("100");
   await page.locator('[data-index="112"]').click();

@@ -19,7 +19,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check:protected
-      - run: node --test tests/protection-seed.test.js tests/protection-decoys.test.js tests/release-version.test.js tests/service-worker.test.js tests/release-notes.test.js tests/app-update.test.js tests/remote-gateway.test.js tests/remote-http.test.js tests/remote-engine.test.js tests/remote-ui.test.js tests/wordmark.test.js
+      - run: npm run audit:release
+      - run: node --test tests/protection-seed.test.js tests/protection-decoys.test.js tests/release-surface.test.js tests/release-version.test.js tests/service-worker.test.js tests/release-notes.test.js tests/app-update.test.js tests/remote-gateway.test.js tests/remote-http.test.js tests/remote-engine.test.js tests/remote-ui.test.js tests/wordmark.test.js
       - name: Build the GitHub Pages output
         uses: actions/jekyll-build-pages@v1
       - run: node scripts/verify-published.js _site
@@ -47,3 +48,6 @@ jobs:
           npm run test:engine-message
           node scripts/engine-real-lifecycle-qa.js
           npm run test:upgrade
+          for attempt in 1 2 3; do
+            GOMOKU_UPGRADE_FROM=1094bbbdb6297aa791641650acec48e2a0ff893c npm run test:upgrade
+          done

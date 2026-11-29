@@ -11,14 +11,14 @@ import { protectionDecoys } from "./protection-decoys.js";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const check = process.argv.includes("--check");
 const entries = [
-  { input: "opening-app.js", output: "opening-app.protected.js", format: "esm", antiDebug: true },
-  { input: "remote-engine-ui.js", output: "remote-engine-ui.protected.js", format: "esm" },
-  { input: "wordmark.js", output: "wordmark.protected.js", format: "esm" },
-  { input: "report.js", output: "report.protected.js", format: "esm" },
-  { input: "app-update.js", output: "app-update.protected.js", format: "esm" },
-  { input: "update-page.js", output: "update-page.protected.js", format: "esm" },
-  { input: "about.js", output: "about.protected.js", format: "iife" },
-  { input: "engine.worker.js", output: "engine.worker.protected.js", format: "iife", antiDebug: true }
+  { input: "opening-app.js", output: "opening-app.bundle.js", format: "esm", antiDebug: true },
+  { input: "remote-engine-ui.js", output: "remote-engine-ui.bundle.js", format: "esm" },
+  { input: "wordmark.js", output: "wordmark.bundle.js", format: "esm" },
+  { input: "report.js", output: "report.bundle.js", format: "esm" },
+  { input: "app-update.js", output: "app-update.bundle.js", format: "esm" },
+  { input: "update-page.js", output: "update-page.bundle.js", format: "esm" },
+  { input: "about.js", output: "about.bundle.js", format: "iife" },
+  { input: "engine.worker.js", output: "engine.worker.bundle.js", format: "iife", antiDebug: true }
 ];
 const protectedWorker = {
   name: "protected-engine-worker",
@@ -27,7 +27,7 @@ const protectedWorker = {
       const source = await readFile(filename, "utf8");
       const original = "./engine.worker.js?v=42";
       if (source.split(original).length !== 2) throw new Error("Engine worker URL changed; update the protected build.");
-      return { contents: source.replace(original, "./engine.worker.protected.js?v=46"),
+      return { contents: source.replace(original, "./engine.worker.bundle.js?v=46"),
         loader: "js", resolveDir: path.dirname(filename) };
     });
   }
@@ -41,6 +41,7 @@ const protectedModules = {
       const source = await readFile(filename, "utf8");
       const contents = JavaScriptObfuscator.obfuscate(source, {
         compact: true, stringArray: true, stringArrayEncoding: ["base64"], stringArrayThreshold: 0.85,
+        identifierNamesGenerator: "mangled",
         controlFlowFlattening: false, selfDefending: false, debugProtection: false, renameGlobals: false,
         seed: protectionSeed("module:" + path.basename(filename), source), target: "browser"
       }).getObfuscatedCode();
@@ -64,6 +65,7 @@ for (const entry of entries) {
   // transform it; all material remains recoverable on a controlled client.
   const intermediate = entry.antiDebug ? JavaScriptObfuscator.obfuscate(layered, {
     compact: true, stringArray: true, stringArrayEncoding: ["base64"], stringArrayThreshold: 1,
+    identifierNamesGenerator: "mangled",
     controlFlowFlattening: false, selfDefending: false, debugProtection: false,
     renameGlobals: false, seed: protectionSeed("inner:" + entry.output, layered), target: "browser"
   }).getObfuscatedCode() : bundled;
@@ -71,7 +73,7 @@ for (const entry of entries) {
     compact: true, controlFlowFlattening: true, controlFlowFlatteningThreshold: 0.15,
     debugProtection: Boolean(entry.antiDebug),
     debugProtectionInterval: entry.antiDebug ? 3000 : 0,
-    identifierNamesGenerator: "hexadecimal", numbersToExpressions: true,
+    identifierNamesGenerator: "mangled", numbersToExpressions: true,
     renameGlobals: false, selfDefending: true,
     seed: protectionSeed((entry.antiDebug ? "outer:" : "") + entry.output, intermediate),
     sourceMap: false, splitStrings: true, splitStringsChunkLength: 10,
@@ -97,14 +99,14 @@ for (const entry of entries) {
 
 // Verify cached entry scripts and the engine worker before a new shell activates.
 const cachedScripts = [
-  ["about.protected.js?v=4", "about.protected.js"],
-  ["report.protected.js?v=2", "report.protected.js"],
-  ["wordmark.protected.js", "wordmark.protected.js"],
-  ["app-update.protected.js?v=38", "app-update.protected.js"],
-  ["update-page.protected.js", "update-page.protected.js"],
-  ["remote-engine-ui.protected.js?v=46", "remote-engine-ui.protected.js"],
-  ["opening-app.protected.js", "opening-app.protected.js"],
-  ["engine.worker.protected.js?v=46", "engine.worker.protected.js"]
+  ["about.bundle.js?v=4", "about.bundle.js"],
+  ["report.bundle.js?v=2", "report.bundle.js"],
+  ["wordmark.bundle.js", "wordmark.bundle.js"],
+  ["app-update.bundle.js?v=38", "app-update.bundle.js"],
+  ["update-page.bundle.js", "update-page.bundle.js"],
+  ["remote-engine-ui.bundle.js?v=46", "remote-engine-ui.bundle.js"],
+  ["opening-app.bundle.js", "opening-app.bundle.js"],
+  ["engine.worker.bundle.js?v=46", "engine.worker.bundle.js"]
 ];
 const integrity = Object.fromEntries(cachedScripts.map(([url, name]) => {
   const output = protectedOutputs.get(name);
@@ -132,7 +134,7 @@ for (const [name, expected] of pages) {
   const destination = path.join(root, name);
   const html = await readFile(destination, "utf8");
   let count = 0;
-  const updated = html.replace(/<script\b[^>]*\bsrc="\.\/([^"?]+\.protected\.js)(?:\?[^\"]*)?"[^>]*>/g,
+  const updated = html.replace(/<script\b[^>]*\bsrc="\.\/([^"?]+\.bundle\.js)(?:\?[^\"]*)?"[^>]*>/g,
     (tag, filename) => {
       const output = protectedOutputs.get(filename);
       if (output === undefined) throw new Error("No protected output for " + filename);
@@ -152,7 +154,7 @@ for (const [name, expected] of pages) {
 const publicScripts = new Set(["sw.js", "app-release.js"]);
 const sourceScripts = (await readdir(root, { withFileTypes: true }))
   .filter(item => item.isFile() && item.name.endsWith(".js")
-    && !item.name.endsWith(".protected.js") && !publicScripts.has(item.name))
+    && !item.name.endsWith(".bundle.js") && !publicScripts.has(item.name))
   .map(item => item.name).sort();
 const excluded = [".sass-cache", ".jekyll-cache", "Gemfile", "Gemfile.lock",
   "node_modules", "vendor", "scripts", "tests", "package.json", "package-lock.json", ...sourceScripts];
