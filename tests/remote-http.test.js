@@ -20,10 +20,16 @@ test("HTTP relay keeps engine validation, reuse and cancellation and never puts 
     calls.push({ url, headers: options.headers });
     return fetch(`http://127.0.0.1:${gateway.port}/gomoku`, { ...options, headers: { ...options.headers, Origin: origin } });
   };
-  const engine = new GomokuEngine({ workerFactory: () => new HttpRemoteWorker({ url: "https://test.run.pinggy-free.link", token }, { fetchImpl, id: "same-tab" }) });
+  let replacements = 0;
+  const engine = new GomokuEngine({ workerFactory: () => {
+    const worker = new HttpRemoteWorker({ url: "https://test.run.pinggy-free.link", token }, { fetchImpl, id: "same-tab" });
+    worker.onmessage = ({ data }) => { if (data.type === "move") { replacements++; data.result = { ...data.result, index: 1 }; } };
+    return worker;
+  } });
   try {
     const board = new Uint8Array(225), before = [...board];
     assert.equal((await engine.search({ board, sideToMove: 1, timeMs: 1000, requestId: 1 })).index, 0);
+    assert.equal(replacements, 1);
     await engine.search({ board, sideToMove: 1, timeMs: 1000, requestId: 2 }); assert.equal(runtimes.length, 1);
     const pending = engine.search({ board, sideToMove: 1, timeMs: 1000, requestId: 3 });
     const rejected = assert.rejects(pending, { name: "AbortError" }); engine.reset(); await rejected;
