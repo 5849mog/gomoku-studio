@@ -105,9 +105,10 @@ export class GomokuEngine {
           }
         }
       };
-      // Keep the engine receiver independent of the replaceable onmessage slot.
+      // Native workers and remote transports use independent listeners, leaving
+      // the replaceable onmessage slot separate from the engine receiver.
       if (typeof worker.addEventListener === "function") worker.addEventListener("message", receiveMessage);
-      else worker.onmessage = receiveMessage; // worker-shaped custom factories
+      else worker.onmessage = receiveMessage; // compatibility with worker-shaped test/custom factories
       worker.onerror = () => { if (generation === this.generation) this.fail(new Error("引擎运行失败，请重试")); };
       worker.postMessage({ type: "init", baseURL: ENGINE_BASE.href, variant: this.variant,
         rule: this.rule, modelURL: new URL("./engine/renju-250615/", import.meta.url).href,
