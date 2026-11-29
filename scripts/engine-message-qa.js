@@ -4,7 +4,7 @@ import { createDevServer } from "./dev-server.js";
 
 // --baseline expects the old onmessage receiver to accept the substituted move.
 const baseline = process.argv.includes("--baseline");
-const server = await createDevServer({ port: 0 });
+const server = await createDevServer({ port: 0, source: true });
 const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: JSON.parse(process.env.CHROME_ARGS || "[]") });
 const context = await browser.newContext({ serviceWorkers: "block" });
 await context.addInitScript(() => {
