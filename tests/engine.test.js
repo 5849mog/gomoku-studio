@@ -205,3 +205,15 @@ test("search copies and checks the allowed range for moves and recommendations",
     await assert.rejects(job, /无效/); engine.dispose();
   }
 });
+
+test("legacy multi-PV results may omit recommendations, but supplied candidates remain restricted", async () => {
+  const { engine, workers } = setup();
+  const search = engine.search({ board: position(), sideToMove: 2, requestId: 1, multiPV: 3, allowedMoves: [113, 127] });
+  workers[0].send({ type: "ready" }); await Promise.resolve();
+  workers[0].send({ type: "move", requestId: 1, result: { index: 113 } });
+  assert.equal((await search).index, 113);
+  const invalid = engine.search({ board: position(), sideToMove: 2, requestId: 2, multiPV: 3, allowedMoves: [113, 127] });
+  await Promise.resolve();
+  workers[0].send({ type: "move", requestId: 2, result: { index: 113, recommendations: [{ index: 114 }] } });
+  await assert.rejects(invalid, /无效推荐/); engine.dispose();
+});
