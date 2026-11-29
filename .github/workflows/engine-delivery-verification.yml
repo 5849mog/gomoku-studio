@@ -1,0 +1,51 @@
+name: Engine delivery browser verification
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Select Chromium
+        shell: bash
+        run: |
+          CHROME_PATH="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_PATH" ]; then
+            npx playwright install --with-deps chromium
+          else
+            echo "CHROME_PATH=$CHROME_PATH" >> "$GITHUB_ENV"
+          fi
+      - run: npm run test:engine-message-simulation
+      - name: Reproduce baseline in a real browser
+        shell: bash
+        run: |
+          cp engine.js /tmp/gomoku-current-engine.js
+          git show 419c4ef296aeb9ab3c85e95854e14e4e1aeaa585:engine.js > engine.js
+          node scripts/engine-message-qa.js --baseline
+          cp /tmp/gomoku-current-engine.js engine.js
+      - name: Verify new receiver with real engine and board
+        run: npm run test:engine-message
+      - name: Build current release assets for verification
+        run: npm run prepare:release
+      - name: Real engine background and cancellation checks
+        run: node scripts/engine-real-lifecycle-qa.js
+      - name: Protected release and offline play
+        if: always()
+        run: npm run test:protected
+      - name: Remote transport integration
+        if: always()
+        run: npm run test:protected-remote
+      - name: Existing offline upgrade
+        if: always()
+        run: npm run test:upgrade

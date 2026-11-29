@@ -51,6 +51,7 @@ test("direct-win shortcut yields real winning points and keeps a unique win uniq
   for (const i of [0, 2, 30, 32]) input[i] = 2;
   const before = [...input];
   assert.deepEqual(new RecommendationCollector().finish(input, 114, 1).map(move => move.index), [114, 109]);
+  assert.deepEqual(new RecommendationCollector().finish(input, 114, 1, [114]).map(move => move.index), [114]);
   assert.throws(() => new RecommendationCollector().finish(input, 100, 1), /无效推荐/);
   assert.deepEqual(input, before);
   input[0] = 0; input[109] = 2;

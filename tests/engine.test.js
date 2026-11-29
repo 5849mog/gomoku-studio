@@ -169,3 +169,69 @@ test("recommendations are read-only, reuse the worker and reject malformed alter
     await assert.rejects(job, /无效推荐/); engine.dispose();
   }
 });
+
+class EventWorker extends EventTarget {
+  sent = [];
+  postMessage(message) { this.sent.push(message); }
+  terminate() { this.terminated = true; }
+  send(data) {
+    const event = new MessageEvent('message', { data });
+    this.dispatchEvent(event);
+    this.onmessage?.(event);
+  }
+}
+
+test('independent message listener survives onmessage replacement in multiple workers', async () => {
+  const workers = [];
+  const make = () => new GomokuEngine({ workerFactory: () => { const w = new EventWorker(); workers.push(w); return w; } });
+  const engines = [make(), make()];
+  const jobs = engines.map((e, i) => e.search({ board: position(), sideToMove: 2, requestId: i + 1 }));
+  workers.forEach(w => w.send({ type: 'ready' }));
+  await Promise.resolve();
+  let replacements = 0;
+  for (const w of workers) {
+    const previous = w.onmessage;
+    w.onmessage = event => {
+      if (event.data.type !== 'move') return previous?.(event);
+      replacements++;
+      previous?.({ data: { ...event.data, result: { ...event.data.result, index: 0 } } });
+    };
+  }
+  workers.forEach((w, i) => w.send({ type: 'move', requestId: i + 1, result: { index: 113 + i } }));
+  assert.deepEqual((await Promise.all(jobs)).map(x => x.index), [113, 114]);
+  assert.equal(replacements, 2);
+  engines.forEach(e => e.dispose());
+});
+
+test('search freezes the allowed range and checks both move and recommendations', async () => {
+  for (const result of [
+    { index: 114, recommendations: [{ index: 113 }] },
+    { index: 113, recommendations: [{ index: 113 }, { index: 114 }] }
+  ]) {
+    const { engine, workers } = setup();
+    const allowedMoves = [113, 127];
+    const job = engine.search({ board: position(), sideToMove: 2, requestId: 1, multiPV: 2, allowedMoves });
+    allowedMoves.push(114);
+    workers[0].send({ type: 'ready' }); await Promise.resolve();
+    assert.deepEqual(workers[0].sent.at(-1).allowedMoves, [113, 127]);
+    workers[0].send({ type: 'move', requestId: 1, result });
+    await assert.rejects(job, /无效/); engine.dispose();
+  }
+  const { engine, workers } = setup();
+  const job = engine.search({ board: position(), sideToMove: 2, requestId: 2, multiPV: 2, allowedMoves: [113, 127] });
+  workers[0].send({ type: 'ready' }); await Promise.resolve();
+  workers[0].send({ type: 'move', requestId: 2, result: { index: 113, recommendations: [{ index: 113 }, { index: 127 }] } });
+  assert.equal((await job).index, 113); engine.dispose();
+});
+
+test('legacy multi-PV results may omit recommendations, but supplied candidates remain restricted', async () => {
+  const { engine, workers } = setup();
+  const search = engine.search({ board: position(), sideToMove: 2, requestId: 1, multiPV: 3, allowedMoves: [113, 127] });
+  workers[0].send({ type: 'ready' }); await Promise.resolve();
+  workers[0].send({ type: 'move', requestId: 1, result: { index: 113 } });
+  assert.equal((await search).index, 113);
+  const invalid = engine.search({ board: position(), sideToMove: 2, requestId: 2, multiPV: 3, allowedMoves: [113, 127] });
+  await Promise.resolve();
+  workers[0].send({ type: 'move', requestId: 2, result: { index: 113, recommendations: [{ index: 114 }] } });
+  await assert.rejects(invalid, /无效推荐/); engine.dispose();
+});

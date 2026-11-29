@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -33,3 +35,15 @@ jobs:
           GOMOKU_SITE_ROOT="$PWD/_site" npm run test:protected
           GOMOKU_SITE_ROOT="$PWD/_site" npm run test:protected-remote
           npm run test:dev-source
+      - name: Engine delivery browser checks
+        shell: bash
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || true)"
+          npm run test:engine-message-simulation
+          cp engine.js /tmp/gomoku-current-engine.js
+          git show 419c4ef296aeb9ab3c85e95854e14e4e1aeaa585:engine.js > engine.js
+          node scripts/engine-message-qa.js --baseline
+          cp /tmp/gomoku-current-engine.js engine.js
+          npm run test:engine-message
+          node scripts/engine-real-lifecycle-qa.js
+          npm run test:upgrade

@@ -54,7 +54,7 @@ export class GomokuEngine {
     try {
       const worker = this.workerFactory();
       this.worker = worker;
-      worker.onmessage = ({ data }) => {
+      const receiveMessage = ({ data }) => {
         if (generation !== this.generation || worker !== this.worker) return;
         if (data.type === "ready") {
           if (data.backend === "remote-native-avx2") { this.variant = data.backend; this.threads = data.threads; }
@@ -85,13 +85,15 @@ export class GomokuEngine {
           if (data.type === "move") {
             const pending = this.pending;
             const result = data.result;
-            if (!result || !validIndex(result.index) || pending.board[result.index] !== 0) {
+            const isAllowed = index => validIndex(index) && pending.board[index] === 0
+              && (!pending.allowedMoves || pending.allowedMoves.has(index));
+            if (!result || !isAllowed(result.index)) {
               this.fail(new Error("引擎返回了无效落点"));
               return;
             }
-            if (pending.multiPV === 2 && (!Array.isArray(result.recommendations)
-              || result.recommendations.length < 1 || result.recommendations.length > 2
-              || result.recommendations.some(move => !validIndex(move.index) || pending.board[move.index] !== 0)
+            if ((pending.multiPV === 2 || result.recommendations !== undefined) && (!Array.isArray(result.recommendations)
+              || result.recommendations.length < 1 || result.recommendations.length > pending.multiPV
+              || result.recommendations.some(move => !move || !isAllowed(move.index))
               || new Set(result.recommendations.map(move => move.index)).size !== result.recommendations.length)) {
               this.fail(new Error("引擎返回了无效推荐落点"));
               return;
@@ -103,6 +105,10 @@ export class GomokuEngine {
           }
         }
       };
+      // Native workers and remote transports use independent listeners, leaving
+      // the replaceable onmessage slot separate from the engine receiver.
+      if (typeof worker.addEventListener === "function") worker.addEventListener("message", receiveMessage);
+      else worker.onmessage = receiveMessage; // compatibility with worker-shaped test/custom factories
       worker.onerror = () => { if (generation === this.generation) this.fail(new Error("引擎运行失败，请重试")); };
       worker.postMessage({ type: "init", baseURL: ENGINE_BASE.href, variant: this.variant,
         rule: this.rule, modelURL: new URL("./engine/renju-250615/", import.meta.url).href,
@@ -114,11 +120,12 @@ export class GomokuEngine {
   async search({ board, sideToMove, timeMs = 10_000, requestId, multiPV = 1, allowSetup = false, allowedMoves, balance = false }) {
     validatePosition(board, sideToMove, { allowSetup });
     if (!Number.isInteger(multiPV) || multiPV < 1 || multiPV > 32) throw new Error("推荐数量无效");
-    if (allowedMoves && (!allowedMoves.length || allowedMoves.some(i => !validIndex(i) || board[i]))) throw new Error("搜索范围无效");
+    if (allowedMoves && (!Array.isArray(allowedMoves) || !allowedMoves.length || allowedMoves.some(i => !validIndex(i) || board[i]))) throw new Error("搜索范围无效");
     if (!Number.isInteger(timeMs) || timeMs < 1 || timeMs > 30_000) throw new Error("思考时间无效");
     if (!Number.isSafeInteger(requestId) || requestId < 0) throw new Error("请求编号无效");
     this.stopPonder();
     const copy = Array.from(board);
+    const allowed = allowedMoves ? Array.from(allowedMoves) : undefined;
     const ready = this.init();
     const generation = this.generation;
     await ready;
@@ -129,9 +136,9 @@ export class GomokuEngine {
       // native search budget unchanged while allowing transport to complete.
       const graceMs = this.variant === "remote-native-avx2" ? 15000 : 3000;
       const timer = setTimeout(() => this.fail(new Error("引擎未能按时返回，请重试")), timeMs + graceMs);
-      this.pending = { requestId, board: copy, sideToMove, multiPV, resolve, reject, timer, stats: {} };
+      this.pending = { requestId, board: copy, allowedMoves: allowed ? new Set(allowed) : null, sideToMove, multiPV, resolve, reject, timer, stats: {} };
       this.onState({ state: "thinking" });
-      try { this.worker.postMessage({ type: "search", board: copy, sideToMove, timeMs, requestId, multiPV, allowSetup, allowedMoves, balance, rule: this.rule }); }
+      try { this.worker.postMessage({ type: "search", board: copy, sideToMove, timeMs, requestId, multiPV, allowSetup, allowedMoves: allowed, balance, rule: this.rule }); }
       catch (error) { this.fail(error); }
     });
   }
@@ -140,7 +147,7 @@ export class GomokuEngine {
     validatePosition(board, sideToMove, { allowSetup });
     if (!Number.isInteger(multiPV) || multiPV < 1 || multiPV > 32) throw new Error("推荐数量无效");
     if (sliceMs !== undefined && (!Number.isInteger(sliceMs) || sliceMs < 100 || sliceMs > 1000)) throw new Error("后台分析时间无效");
-    if (allowedMoves && (!allowedMoves.length || allowedMoves.some(i => !validIndex(i) || board[i]))) throw new Error("搜索范围无效");
+    if (allowedMoves && (!Array.isArray(allowedMoves) || !allowedMoves.length || allowedMoves.some(i => !validIndex(i) || board[i]))) throw new Error("搜索范围无效");
     if (!Number.isSafeInteger(requestId) || requestId < 0) throw new Error("请求编号无效");
     this.stopPonder();
     const serial = this.ponderSerial;

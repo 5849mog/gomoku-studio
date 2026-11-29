@@ -35,13 +35,13 @@ export class RecommendationCollector {
     if (this.batch.length === frame.count) this.completed = this.batch.map(entry => ({ ...entry }));
   }
 
-  finish(board, bestIndex, sideToMove) {
+  finish(board, bestIndex, sideToMove, allowedMoves) {
     // Rapfi's direct-win shortcut prints no PV. Enumerate actual winning moves
     // with the shared rules, keeping its chosen winning point first.
     const winning = [];
     const copy = Uint8Array.from(board);
     for (let index = 0; index < copy.length; index += 1) {
-      if (copy[index]) continue;
+      if (copy[index] || (allowedMoves && !allowedMoves.includes(index))) continue;
       if (this.rule !== "freestyle") { if (moveVerdict(copy, index, sideToMove, this.rule).winner === sideToMove) winning.push(index); }
       else { copy[index] = sideToMove; if (hasFive(copy, index % SIZE, Math.floor(index / SIZE), sideToMove)) winning.push(index); copy[index] = 0; }
     }

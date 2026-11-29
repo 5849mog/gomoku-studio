@@ -99,7 +99,7 @@ export class EngineJobs {
       this.active = null;
       const result = { ...job.stats, index: parsed.index, x: parsed.x, y: parsed.y,
         elapsed: Math.round(this.now() - job.started),
-        ...(job.recommendations ? { recommendations: job.recommendations.finish(job.board, parsed.index, job.sideToMove) } : {}) };
+        ...(job.recommendations ? { recommendations: job.recommendations.finish(job.board, parsed.index, job.sideToMove, job.allowedMoves) } : {}) };
       if (job.phase === "ponder") this.onPonderSlice({ requestId: job.requestId, ...result });
       if (job.phase === "search") this.emit({ type: "move", requestId: job.requestId, result });
       // Pondering results are hypothetical player moves. They never become
