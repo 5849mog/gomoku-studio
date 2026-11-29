@@ -63,6 +63,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .record-menu summary::-webkit-details-marker { display: none; }
 .record-options { position: absolute; z-index: 8; top: calc(100% + 3px); right: 0; min-width: 145px; padding: 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper) url("./assets/paper-fiber.svg") repeat; box-shadow: 0 10px 28px #292b241f, 0 1px 3px #292b2412; }
 .record-options button { display: block; width: 100%; padding: 11px; text-align: left; font-size: 12px; cursor: pointer; }
+.record-options .lan-menu-link { display: block; padding: 11px; color: inherit; font-size: 12px; text-decoration: none; }
 .record-dialog { width: min(420px,calc(100% - 24px)); max-height: 90dvh; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; padding: 22px; background: var(--paper) url("./assets/paper-fiber.svg") repeat; color: var(--ink); box-shadow: 0 24px 70px #25272030; }
 .record-dialog::backdrop { background: #30342e66; backdrop-filter: blur(3px); }
 .record-dialog h2 { margin: 0 0 14px; font-family: "Songti SC", "Noto Serif CJK SC", "SimSun", serif; font-size: 18px; font-weight: 600; letter-spacing: .08em; }

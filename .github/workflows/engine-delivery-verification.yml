@@ -38,6 +38,11 @@ jobs:
         run: npm run test:engine-message
       - name: Build current release assets for verification
         run: npm run prepare:release
+      - name: Two-player direct connection
+        run: |
+          node --test tests/lan-game.test.js
+          node scripts/lan-qa.js --source
+          node scripts/lan-qa.js
       - name: Real engine background and cancellation checks
         run: node scripts/engine-real-lifecycle-qa.js
       - name: Protected release and offline play

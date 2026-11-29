@@ -12,6 +12,7 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const check = process.argv.includes("--check");
 const entries = [
   { input: "opening-app.js", output: "opening-app.bundle.js", format: "esm", antiDebug: true },
+  { input: "lan-app.js", output: "lan-app.bundle.js", format: "esm" },
   { input: "remote-engine-ui.js", output: "remote-engine-ui.bundle.js", format: "esm" },
   { input: "wordmark.js", output: "wordmark.bundle.js", format: "esm" },
   { input: "report.js", output: "report.bundle.js", format: "esm" },
@@ -106,6 +107,7 @@ const cachedScripts = [
   ["update-page.bundle.js", "update-page.bundle.js"],
   ["remote-engine-ui.bundle.js?v=46", "remote-engine-ui.bundle.js"],
   ["opening-app.bundle.js", "opening-app.bundle.js"],
+  ["lan-app.bundle.js", "lan-app.bundle.js"],
   ["engine.worker.bundle.js?v=46", "engine.worker.bundle.js"]
 ];
 const integrity = Object.fromEntries(cachedScripts.map(([url, name]) => {
@@ -129,7 +131,7 @@ if (check) {
 // SRI verifies entry resources when the HTML itself is trusted. It cannot stop
 // someone who controls their browser from changing the page or bypassing it.
 const pages = new Map([["index.html", 3], ["renju.html", 3], ["about.html", 2],
-  ["about.zh-CN.html", 2], ["report.html", 2], ["update.html", 1]]);
+  ["about.zh-CN.html", 2], ["report.html", 2], ["update.html", 1], ["lan.html", 1]]);
 for (const [name, expected] of pages) {
   const destination = path.join(root, name);
   const html = await readFile(destination, "utf8");
