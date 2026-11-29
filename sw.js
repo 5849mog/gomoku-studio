@@ -1,8 +1,8 @@
 const BASE = new URL("./", self.location.href);
 const PREFIX = `gomoku-rapfi:${BASE.pathname}:`;
-const RELEASE = "2026.11.29.2";
+const RELEASE = "2026.11.29.3";
 const SHELL_PREFIX = `gomoku-shell:${BASE.pathname}:`;
-const VERSION = SHELL_PREFIX + "261129-v105";
+const VERSION = SHELL_PREFIX + "261129-v106";
 const ENGINE_CACHE = PREFIX + "engine-250615";
 const OFFLINE_MARKER = new URL("__engine_offline_ready__", BASE).href;
 const url = path => new URL(path, BASE).href;
@@ -34,12 +34,12 @@ const CORE = [
 // BEGIN GENERATED ASSET INTEGRITY
 const ASSET_INTEGRITY = {
   "about.bundle.js?v=4": "sha384-aDT62s2Y/YMfLzDMe3vTgEGahaoDu8xvf2VbF14S+fx8NhimOVzSji+Dwbr9uXaS",
-  "report.bundle.js?v=2": "sha384-nqGjo5XyUFGL6jcfpgZi/7dXZ+SmVGqdpMN6UM7ATjh/TMkTcbcDCtfOaQMSRQLS",
+  "report.bundle.js?v=2": "sha384-3gZ7bEz5o+GNBMMHOCugmpyeo4ZjCaebD2iHvVO+jlbd6MIqkmchHi3xpCdyovXq",
   "wordmark.bundle.js": "sha384-apPnfPuWNCRCHPEnfo16y+1h+9ofKMKDEzdsUe+vrA5kVkMbFnBADfXbNZ4LN8RD",
-  "app-update.bundle.js?v=38": "sha384-RvlIEwNg8HrcEPxSl2PBpwrF16nlVnyv7aFEdhNZkKE/tJUue2OeZfzpx8sHd9YZ",
-  "update-page.bundle.js": "sha384-8TeEF7enaStln+PfW8SOKGrpCCsob49b5Tjjr8Oq8umKWiM5nA4itOd6QoLEZHu/",
+  "app-update.bundle.js?v=38": "sha384-eFHwVSnMelNp9KzHzPX2EfYvV2e3ph0CeDe6bJsCMaVDqE0s7Fo+kfyZvKFP7QUk",
+  "update-page.bundle.js": "sha384-O785NGcPKBLyutiZWriB1viaMkWv8wM2IPPVyvPMG91Esr5vu4CUKitxrcDeYWoW",
   "remote-engine-ui.bundle.js?v=46": "sha384-yR6G+F0AUDhc9/FDf8zcFwokxKiMnHMpnaQ0aNDQCB6TTy/iB/j6+t7GVLe5Cgpl",
-  "opening-app.bundle.js": "sha384-axr0/Xkg76nNMjll6RpM476YpzdM8dDNYhAK0wZySpXA012vZrKwrPKhjssxhMnY",
+  "opening-app.bundle.js": "sha384-REhAFCMoPdvg00RRl6Jg4CaT82DSd2HuEXDfQ0rN0TU+TPT+Zsh9bBosdK9YflVK",
   "engine.worker.bundle.js?v=46": "sha384-RcGfqU/6a73MtuzIa3nxTxZzMh+4K+2E5EdT4DUh81+a3blfgIQxJCwF6+9I6UDD"
 };
 // END GENERATED ASSET INTEGRITY
