@@ -22,7 +22,10 @@ await context.addInitScript(() => {
 try {
   const page = await context.newPage();
   await page.goto(`http://127.0.0.1:${server.address().port}/__source__/`);
-  await page.waitForFunction(() => document.querySelector("#stateText")?.textContent === "轮到你落子", undefined, { timeout: 60000 });
+  await page.waitForFunction(() => {
+    const board = document.querySelector("#boardSvg");
+    return board?.dataset.stage === "play" && board.getAttribute("aria-disabled") === "false";
+  }, undefined, { timeout: 60000 });
   await page.evaluate(() => {
     const original = Worker.prototype.postMessage;
     window.__patch = { requests: 0, callbacks: 0, replacements: 0, hadHandler: false };
