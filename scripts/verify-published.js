@@ -10,7 +10,7 @@ const siteRoot = path.resolve(process.argv[2] || "_site");
 const publicScripts = new Set(["sw.js", "app-release.js"]);
 const sourceScripts = (await readdir(sourceRoot, { withFileTypes: true }))
   .filter(item => item.isFile() && item.name.endsWith(".js")
-    && !item.name.endsWith(".protected.js") && !publicScripts.has(item.name))
+    && !item.name.endsWith(".bundle.js") && !publicScripts.has(item.name))
   .map(item => item.name);
 const fileAt = relative => path.join(siteRoot, relative);
 async function exists(relative) {
@@ -42,7 +42,7 @@ const htmlPages = new Map([["index.html", 3], ["renju.html", 3], ["about.html", 
   ["about.zh-CN.html", 2], ["report.html", 2], ["update.html", 1]]);
 for (const [page, expected] of htmlPages) {
   const html = await readFile(fileAt(page), "utf8");
-  const scripts = [...html.matchAll(/<script\b[^>]*\bsrc="\.\/([^"?]+\.protected\.js)(?:\?[^\"]*)?"[^>]*>/g)];
+  const scripts = [...html.matchAll(/<script\b[^>]*\bsrc="\.\/([^"?]+\.bundle\.js)(?:\?[^\"]*)?"[^>]*>/g)];
   assert.equal(scripts.length, expected, "Unexpected protected scripts in " + page);
   for (const [tag, name] of scripts) {
     const bytes = await readFile(fileAt(name));

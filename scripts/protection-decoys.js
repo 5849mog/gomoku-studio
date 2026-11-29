@@ -4,10 +4,10 @@ import { createHash } from "node:crypto";
 // app, sent to a server, or used for authorization. They are not secrets.
 export function protectionDecoys(name, source) {
   const hash = createHash("sha256").update("gomoku-decoys-v1\0").update(name).update("\0").update(source).digest("hex");
-  const families = ["gomoku-opening", "gomoku-remote", "gomoku-session", "gomoku-state"];
-  const sections = ["cache", "session", "engine", "route", "rules", "client"];
+  const families = ["gomoku-opening", "gomoku-remote", "gomoku-session", "gomoku-state", "gomoku-runtime", "gomoku-worker"];
+  const sections = ["cache", "session", "engine", "route", "rules", "client", "thread", "frame", "digest"];
   const functions = [];
-  for (let group = 0; group < 6; group++) {
+  for (let group = 0; group < 10; group++) {
     const strings = [];
     for (let i = 0; i < 8; i++) {
       const slot = (group * 8 + i) % (hash.length - 8);

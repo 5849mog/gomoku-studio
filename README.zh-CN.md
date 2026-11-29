@@ -92,7 +92,7 @@ npm run dev
 
 修改首页后运行 `npm run sync:pages` 并提交生成的 `renju.html`。`npm run check` 会检查两页是否同步。GitHub Pages 直接使用仓库中的静态文件。
 
-发布网页加载仓库中生成的 `*.protected.js`。准备发布时，更新 `app-release.js` 中的 `APP_VERSION` 和 `content/feed.json` 的最新日志，再运行 `npm run prepare:release`：命令会自动同步 Service Worker 版本并递增缓存代号，生成兼容页面、混淆文件、校验值和排除清单，再检查构建结果。检查后将源码与生成文件一起提交。`npm run test:protected` 使用真实引擎和离线缓存验证发布文件（必要时设置 `CHROME_PATH`）。主程序和引擎工作线程包含反调试，打开开发者工具可能暂停页面。混淆会增加分析运行代码的难度，但本仓库的源码仍然公开，浏览器收到的代码也无法彻底隐藏。
+发布网页加载仓库中生成的 `*.bundle.js`。准备发布时，更新 `app-release.js` 中的 `APP_VERSION` 和 `content/feed.json` 的最新日志，再运行 `npm run prepare:release`：命令会自动同步 Service Worker 版本并递增缓存代号，生成兼容页面、混淆文件、校验值和排除清单，再检查构建结果。检查后将源码与生成文件一起提交。`npm run test:protected` 使用真实引擎和离线缓存验证发布文件（必要时设置 `CHROME_PATH`）。主程序和引擎工作线程包含反调试，打开开发者工具可能暂停页面。混淆会增加分析运行代码的难度，但本仓库的源码仍然公开，浏览器收到的代码也无法彻底隐藏。
 
 构建时还会生成 `_config.yml`，阻止 GitHub Pages 发布根目录下未混淆的 JavaScript 以及开发、测试目录。可以用 `node scripts/verify-published.js _site` 验证发布目录和所需引擎文件。这个配置只影响网站发布，GitHub 公开仓库仍可查看源码。
 

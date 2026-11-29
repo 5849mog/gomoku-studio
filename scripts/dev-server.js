@@ -38,8 +38,8 @@ export function createDevServer({ port = 4187, isolated = true, root = ROOT, sou
       if (source && path.extname(file) === ".html") {
         const html = (await readFile(file, "utf8"))
           .replace(/<head>/i, '$&\n<script>globalThis.__GOMOKU_SOURCE_DEV__ = true;</script>')
-          .replace(/<script\b[^>]*\bsrc="\.\/[^"?]+\.protected\.js(?:\?[^"]*)?"[^>]*>/g,
-            tag => tag.replace(".protected.js", ".js").replace(/\s+integrity="[^"]*"/g, "")
+          .replace(/<script\b[^>]*\bsrc="\.\/[^"?]+\.bundle\.js(?:\?[^"]*)?"[^>]*>/g,
+            tag => tag.replace(".bundle.js", ".js").replace(/\s+integrity="[^"]*"/g, "")
               .replace(/\s+crossorigin="[^"]*"/g, "").replace(/\s+data-integrity-guard="[^"]*"/g, ""));
         res.setHeader("Content-Length", Buffer.byteLength(html));
         res.setHeader("Cache-Control", "no-store");

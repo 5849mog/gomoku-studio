@@ -23,9 +23,9 @@ function fixture({ engineError = false, enginePutError = false, tamperedScript =
     if (url.endsWith('app-release.js')) return new Response(`export const APP_VERSION = "${APP_VERSION}";`);
     if (url.endsWith('manifest.json')) return Response.json({ files: { 'model.bin': {}, 'engine.wasm': {} } });
     const pathname = new URL(url).pathname.slice(new URL(scope).pathname.length);
-    if (pathname.endsWith('.protected.js')) {
+    if (pathname.endsWith('.bundle.js')) {
       const bytes = await readFile(new URL('../' + pathname, import.meta.url));
-      return new Response(tamperedScript && pathname === 'engine.worker.protected.js'
+      return new Response(tamperedScript && pathname === 'engine.worker.bundle.js'
         ? Buffer.concat([bytes, Buffer.from('\n/* altered */')]) : bytes);
     }
     return new Response('fresh:' + url);

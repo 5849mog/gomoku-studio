@@ -59,7 +59,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('#simpleQuickTools [data-app-update]')?.textContent==='刷新使用新版');
  await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.locator('#simpleQuickTools [data-app-update]').click()]);await ready(2);
  assert.equal(await page.locator('#simpleUndoButton').count(),1);assert.equal(await page.locator('#simpleColorLabel').textContent(),'对局');
- const cached=await page.evaluate(async name=>{const c=await caches.open(name);return Promise.all(['index.html','renju.html','opening-app.protected.js','update-page.protected.js','button-theme.css'].map(async path=>({path,text:await(await c.match(new URL(path,location.href).href)).text()})));},newCache);
+ const cached=await page.evaluate(async name=>{const c=await caches.open(name);return Promise.all(['index.html','renju.html','opening-app.bundle.js','update-page.bundle.js','button-theme.css'].map(async path=>({path,text:await(await c.match(new URL(path,location.href).href)).text()})));},newCache);
  for(const f of cached)assert.equal(f.text,await readFile(path.join(root,f.path),'utf8'));
  for (const path of ['app.js', 'opening-app.js']) assert.equal(await page.evaluate(async ({name,path})=>Boolean(await(await caches.open(name)).match(new URL(path,location.href).href)),{name:newCache,path}),false);
  pass('User update control loads one complete interface with the old two stones preserved');

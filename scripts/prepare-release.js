@@ -16,7 +16,7 @@ if (changed) {
   console.log("Synchronized service worker release and advanced its shell cache.");
 }
 for (const args of [
-  ["scripts/sync-pages.js"], ["scripts/build-protected.js"],
+  ["scripts/sync-pages.js"], ["scripts/build-protected.js"], ["scripts/release-surface.js"],
   ["scripts/check.js"], ["scripts/build-protected.js", "--check"]
 ]) {
   const child = spawnSync(process.execPath, args, { cwd: root, stdio: "inherit" });
