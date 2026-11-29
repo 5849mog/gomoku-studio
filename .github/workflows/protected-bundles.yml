@@ -46,4 +46,5 @@ jobs:
           node scripts/engine-message-qa.js --baseline
           cp /tmp/gomoku-current-engine.js engine.js
           npm run test:engine-message
+          node scripts/engine-real-lifecycle-qa.js
           npm run test:upgrade
