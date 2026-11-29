@@ -39,6 +39,7 @@ jobs:
       - name: Engine delivery browser checks
         shell: bash
         run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || true)"
           npm run test:engine-message-simulation
           cp engine.js /tmp/gomoku-current-engine.js
           git show 419c4ef296aeb9ab3c85e95854e14e4e1aeaa585:engine.js > engine.js
