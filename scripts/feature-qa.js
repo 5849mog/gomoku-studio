@@ -12,8 +12,8 @@ const runtime = await readFile("tests/fixtures/rapfi-protocol-double.js", "utf8"
 const report = { startedAt: new Date().toISOString(), runtime: "Original Rapfi WASM + deterministic protocol double for UI edge cases; no new chess-strength benchmark",
   browser: browser.version(), checks: [] };
 await mkdir(".cache/feature-qa", { recursive: true });
-const ready = page => page.waitForFunction(() => document.querySelector("#stateText").textContent === "轮到你落子");
-const count = (page, color) => page.locator(`[data-color="${color}"]`).count();
+const ready = page => page.waitForFunction(() => { const board = document.querySelector("#boardSvg"); return board?.dataset.stage === "play" && board.getAttribute("aria-disabled") === "false"; });
+const count = (page, color) => page.locator(`#boardSvg [data-stone][data-color="${color}"]`).count();
 function passed(name) { report.checks.push(name); console.log("PASS", name); }
 async function context(options = {}) {
   const result = await browser.newContext({ serviceWorkers: "block", ...options });
