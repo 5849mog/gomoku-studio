@@ -2,12 +2,15 @@ name: Regenerate guard release artifacts
 on:
   pull_request:
 permissions:
-  contents: read
+  contents: write
 jobs:
   generate:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/engine-coordinate-guard'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -15,16 +18,13 @@ jobs:
       - run: npm ci
       - run: node --test tests/engine.test.js
       - run: npm run prepare:release
-      - name: Export generated files
+      - name: Commit generated release files to verification branch
         shell: bash
         run: |
-          node - <<'NODE'
-          const fs = require('fs');
-          const files = ['app-update.bundle.js','index.html','opening-app.bundle.js','renju.html','sw.js','update-page.bundle.js','update.html'];
-          for (const file of files) {
-            const text = fs.readFileSync(file).toString('base64');
-            for (let offset = 0; offset < text.length; offset += 32000) {
-              console.log('GUARD_ARTIFACT|' + file + '|' + (offset / 32000) + '|' + text.slice(offset, offset + 32000));
-            }
-          }
-          NODE
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app-update.bundle.js index.html opening-app.bundle.js renju.html sw.js update-page.bundle.js update.html
+          if ! git diff --cached --quiet; then
+            git commit -m 'Generate guarded release assets'
+            git push origin HEAD:refs/heads/codex/engine-coordinate-guard
+          fi
