@@ -17,6 +17,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm test
       - name: Select Chromium
         shell: bash
         run: |
@@ -36,6 +37,16 @@ jobs:
           cp /tmp/gomoku-current-engine.js engine.js
       - name: Verify new receiver with real engine and board
         run: npm run test:engine-message
+      - name: Verify coordinate consistency with a real engine
+        shell: bash
+        run: |
+          cp engine.js /tmp/gomoku-coordinate-engine.js
+          trap 'cp /tmp/gomoku-coordinate-engine.js engine.js' EXIT
+          git show 8db14bad83c9daa2fbbf5af22d0b2c891f3384fe:engine.js > engine.js
+          node scripts/engine-coordinate-guard-qa.js --baseline
+          cp /tmp/gomoku-coordinate-engine.js engine.js
+          trap - EXIT
+          node scripts/engine-coordinate-guard-qa.js
       - name: Build current release assets for verification
         run: npm run prepare:release
       - name: Two-player direct connection

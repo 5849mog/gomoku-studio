@@ -1,4 +1,4 @@
-import { validatePosition, validIndex } from "./game-rules.js";
+import { SIZE, validatePosition, validIndex } from "./game-rules.js";
 import { createEngineWorker } from "./remote-engine.js";
 
 export const ENGINE_BASE = new URL("./engine/rapfi-250615/", import.meta.url);
@@ -87,13 +87,16 @@ export class GomokuEngine {
             const result = data.result;
             const isAllowed = index => validIndex(index) && pending.board[index] === 0
               && (!pending.allowedMoves || pending.allowedMoves.has(index));
-            if (!result || !isAllowed(result.index)) {
+            // Optional coordinates must describe the same point as the index.
+            const consistent = move => (move.x === undefined || move.x === move.index % SIZE)
+              && (move.y === undefined || move.y === Math.floor(move.index / SIZE));
+            if (!result || !isAllowed(result.index) || !consistent(result)) {
               this.fail(new Error("引擎返回了无效落点"));
               return;
             }
             if ((pending.multiPV === 2 || result.recommendations !== undefined) && (!Array.isArray(result.recommendations)
               || result.recommendations.length < 1 || result.recommendations.length > pending.multiPV
-              || result.recommendations.some(move => !move || !isAllowed(move.index))
+              || result.recommendations.some(move => !move || !isAllowed(move.index) || !consistent(move))
               || new Set(result.recommendations.map(move => move.index)).size !== result.recommendations.length)) {
               this.fail(new Error("引擎返回了无效推荐落点"));
               return;
@@ -136,7 +139,8 @@ export class GomokuEngine {
       // native search budget unchanged while allowing transport to complete.
       const graceMs = this.variant === "remote-native-avx2" ? 15000 : 3000;
       const timer = setTimeout(() => this.fail(new Error("引擎未能按时返回，请重试")), timeMs + graceMs);
-      this.pending = { requestId, board: copy, allowedMoves: allowed ? new Set(allowed) : null, sideToMove, multiPV, resolve, reject, timer, stats: {} };
+      // Keep validation independent of a transport that modifies its message.
+      this.pending = { requestId, board: copy.slice(), allowedMoves: allowed ? new Set(allowed) : null, sideToMove, multiPV, resolve, reject, timer, stats: {} };
       this.onState({ state: "thinking" });
       try { this.worker.postMessage({ type: "search", board: copy, sideToMove, timeMs, requestId, multiPV, allowSetup, allowedMoves: allowed, balance, rule: this.rule }); }
       catch (error) { this.fail(error); }
