@@ -121,7 +121,7 @@ async function imageDraft(workflow) {
     assert.equal(svg.getAttribute("hidden"), null); assert.equal(svg.getAttribute("width"), "580"); assert.equal(svg.getAttribute("height"), "580");
     assert.match(svg.innerHTML, /class="grid-line"/);
   };
-  const point = index => { const target = doc.createElement("circle"); target.setAttribute("data-index", String(index)); root.querySelector("svg").onclick({ target }); };
+  const point = index => { const svg = root.querySelector("svg"); svg.getScreenCTM = () => ({ inverse: () => ({}) }); svg.createSVGPoint = () => ({ matrixTransform() { return { x: this.x, y: this.y }; } }); svg.onclick({ target: svg, clientX: 46 + (index % 15) * 528 / 14, clientY: 46 + Math.floor(index / 15) * 528 / 14 }); };
   return { root, ui, canvas, point, recognize, result: () => ({ applied, closes }) };
 }
 test("image calibration frame can be dragged and resized with pointer input", async () => {

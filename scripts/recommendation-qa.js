@@ -1,3 +1,4 @@
+import { pointSelector } from "../tests/board-selectors.js";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
@@ -103,7 +104,7 @@ try {
       assert.equal(await page.locator("#recommendationLegend").isVisible(), true);
       await page.screenshot({ path: `.cache/recommendation-qa/${channel}-${prefix}.png`, fullPage: true });
       const first = await page.locator('[data-rank="1"]').getAttribute("data-recommendation");
-      await page.locator(`[data-index="${first}"]`).click(); await ready(page);
+      await page.locator(`${pointSelector(first)}`).click(); await ready(page);
       assert.equal(await markers(page), 0); assert.equal(await stones(page), 3);
       await recommend(page); assert.equal(await markers(page), 2);
       await page.locator("#undoButton").click(); await ready(page);
@@ -125,11 +126,11 @@ try {
   for (const prefix of ["plain", "ai"]) {
     const ctx = await testContext(browser), page = await ctx.newPage();
     await page.goto(`${origin}/${prefix}/`); await ready(page);
-    await page.locator('[data-index="112"]').click(); await ready(page);
+    await page.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').click(); await ready(page);
     for (const action of ["cancel", "escape", "undo", "restart", "color"]) {
       if (await stones(page) < 2) {
         await page.locator("#colorSelect").selectOption("1"); await ready(page);
-        await page.locator('[data-index="112"]').click(); await ready(page);
+        await page.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').click(); await ready(page);
       }
       const before = await position(page);
       await page.locator("#recommendButton").click();
@@ -162,7 +163,7 @@ try {
     };
   });
   const failed = await fault.newPage(); await failed.goto(`${origin}/plain/`); await ready(failed);
-  await failed.locator('[data-index="112"]').click(); await ready(failed);
+  await failed.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').click(); await ready(failed);
   const beforeFailure = await position(failed);
   await failed.locator("#recommendButton").click();
   await failed.waitForFunction(() => !document.querySelector("#retryButton").hidden);
@@ -178,7 +179,7 @@ try {
   const phone = await mobile.newPage(); await phone.goto(`${origin}/plain/`); await ready(phone);
   await phone.locator("#colorSelect").selectOption("2"); await ready(phone); await recommend(phone);
   const index = await phone.locator('[data-rank="1"]').getAttribute("data-recommendation");
-  const box = await phone.locator(`[data-index="${index}"]`).boundingBox();
+  const box = await phone.locator(`${pointSelector(index)}`).boundingBox();
   await phone.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
   assert.equal(await stones(phone), 1); assert.equal(await markers(phone), 2);
   assert.equal(await phone.locator(".pending-stone").count(), 1);

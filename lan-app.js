@@ -104,8 +104,8 @@ function play(index) {
   catch (error) { peer?.close(); $('#message').textContent = error.message; }
 }
 board.addEventListener('click', event => {
-  const target = event.target.closest?.('[data-index]');
-  const index = target ? Number(target.dataset.index) : view.nearestIntersection(event.clientX, event.clientY);
+  const target = view.indexForTarget(event.target);
+  const index = target >= 0 ? target : view.nearestIntersection(event.clientX, event.clientY);
   play(index);
 });
 board.addEventListener('keydown', event => {

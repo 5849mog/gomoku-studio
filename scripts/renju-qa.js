@@ -1,3 +1,4 @@
+import { pointSelector } from "../tests/board-selectors.js";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -13,7 +14,7 @@ const game = async page => replaySession(await record(page));
 const stage = (page, value) => page.waitForFunction(v => document.querySelector("#boardSvg").dataset.stage === v, value);
 const ready = page => page.waitForFunction(() => !document.querySelector("#recommendButton").disabled, null, { timeout: 30000 });
 async function menu(page, selector) { await page.locator("#recordMenu summary").click(); await page.locator(selector).click(); }
-async function play(page, index) { const target = page.locator(`#boardSvg [data-index="${index}"]`); await target.tap(); await target.tap(); }
+async function play(page, index) { const target = page.locator(`#boardSvg ${pointSelector(index)}`); await target.tap(); await target.tap(); }
 async function configure(page, rule, workflow = "follow", first = "0") {
   await menu(page, "#openModes"); await page.locator("#ruleMode").selectOption(rule); await page.locator("#workflowMode").selectOption(workflow);
   assert.equal(await page.locator("#firstSeat").count(), 0);
@@ -74,7 +75,7 @@ try {
   mark("Taraguchi repeated swaps, ten arbitrary non-equivalent proposals, reload and selection reversal");
 
   await menu(page,"#openSetup"); await page.locator("#clearSetup").click();
-  for(const index of [109,110,111,113,114])await page.locator(`#setupBoard [data-index="${index}"]`).tap();
+  for(const index of [109,110,111,113,114])await page.locator(`#setupBoard ${pointSelector(index)}`).tap();
   await page.locator("#setupSide").selectOption("1"); await page.locator("#setupActor").selectOption("player"); await page.locator("#startSetup").click(); await stage(page,"play");
   assert.equal((await game(page)).workflow,"follow"); await play(page,112); await page.locator('#openingFlow [data-flow-action="forbidden"][data-value="confirm"]').click();
   await page.waitForFunction(()=>document.querySelector("#stateText").textContent.includes("禁手")); assert.equal((await game(page)).winner,2); assert.equal(await page.locator(".winning-connector").count(),0);

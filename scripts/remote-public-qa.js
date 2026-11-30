@@ -30,9 +30,9 @@ for(const channel of channels){
   await page.waitForFunction(()=>document.querySelector('#openRemoteEngine')?.textContent.includes('15 线程'),null,{timeout:45000});await ready();
   await page.waitForTimeout(1200); // Exercise switching from actual background analysis.
   assert.equal(await page.evaluate(()=>location.hash),'');
-  await page.locator('[data-index="112"]').tap();assert.equal(await page.locator('#boardSvg [data-stone]').count(),0);
-  const started=Date.now();await page.locator('[data-index="112"]').tap();await page.waitForFunction(()=>document.querySelectorAll('#boardSvg [data-stone]').length===2,null,{timeout:30000});await ready();const answerWallMs=Date.now()-started;
-  await page.locator('[data-index="0"]').tap();await page.locator('[data-index="0"]').tap();await page.locator('#undoButton').click();await ready();
+  await page.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').tap();assert.equal(await page.locator('#boardSvg [data-stone]').count(),0);
+  const started=Date.now();await page.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').tap();await page.waitForFunction(()=>document.querySelectorAll('#boardSvg [data-stone]').length===2,null,{timeout:30000});await ready();const answerWallMs=Date.now()-started;
+  await page.locator('.hit-target:is([aria-label^="选择 A15 "],[aria-label="编辑 A15"])').tap();await page.locator('.hit-target:is([aria-label^="选择 A15 "],[aria-label="编辑 A15"])').tap();await page.locator('#undoButton').click();await ready();
   await page.waitForTimeout(1500);assert.equal(await page.locator('#boardSvg [data-stone]').count(),2);
   await page.locator('#undoButton').click();await ready();assert.equal(await page.locator('#boardSvg [data-stone]').count(),0);
   await page.goto('https://5849mog.github.io/gomoku-studio/tests/engine-harness.html');

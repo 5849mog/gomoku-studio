@@ -49,7 +49,7 @@ try {
       return original.call(this, data, ...args);
     };
   });
-  await page.locator('[data-index="112"]').click();
+  await page.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').click();
   await page.waitForFunction(() => document.querySelectorAll('#boardSvg [data-stone][data-color="2"]').length === 1, undefined, { timeout: 30000 });
   const result = await page.evaluate(() => ({ patch: __patch, moves: __moves, placed: Number(document.querySelector('#boardSvg [data-stone][data-color="2"]').dataset.stone) }));
   assert.ok(result.patch.requests > 0 && result.patch.callbacks > 0 && result.patch.replacements > 0, JSON.stringify(result));

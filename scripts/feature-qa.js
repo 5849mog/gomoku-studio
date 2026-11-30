@@ -1,3 +1,4 @@
+import { pointSelector } from "../tests/board-selectors.js";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
@@ -85,12 +86,12 @@ try {
     assert.equal(await page.locator("[data-stone]").count(), 0);
     await page.locator("#colorSelect").selectOption("2"); await ready(page);
     assert.equal(await count(page, 1), 1);
-    await page.locator('[data-index="128"]').click(); await ready(page);
+    await page.locator('.hit-target:is([aria-label^="选择 I7 "],[aria-label="编辑 I7"])').click(); await ready(page);
     assert.equal(await count(page, 1), 2); assert.equal(await count(page, 2), 1);
     await page.waitForFunction(() => document.querySelector("#searchDepth").textContent !== "—");
     await page.locator("#undoButton").click(); await ready(page);
     assert.equal(await count(page, 1), 1); assert.equal(await count(page, 2), 0);
-    await page.locator('[data-index="128"]').click();
+    await page.locator('.hit-target:is([aria-label^="选择 I7 "],[aria-label="编辑 I7"])').click();
     await page.locator("#restartButton").click(); await ready(page);
     await page.waitForTimeout(450);
     assert.equal(await count(page, 1), 1); assert.equal(await count(page, 2), 0);
@@ -111,15 +112,15 @@ try {
 
     await page.locator("#colorSelect").selectOption("2"); await ready(page);
     assert.equal(await count(page, 1), 1); assert.equal(await count(page, 2), 0);
-    await page.locator('[data-index="200"]').hover();
+    await page.locator('.hit-target:is([aria-label^="选择 F2 "],[aria-label="编辑 F2"])').hover();
     assert.equal(await page.locator(".hover-stone").getAttribute("fill"), "url(#whiteStone)");
-    await page.locator('[data-index="200"]').click(); await ready(page);
+    await page.locator('.hit-target:is([aria-label^="选择 F2 "],[aria-label="编辑 F2"])').click(); await ready(page);
     assert.equal(await count(page, 1), 2); assert.equal(await count(page, 2), 1);
     await page.locator("#undoButton").click(); await ready(page);
     assert.equal(await count(page, 1), 1); assert.equal(await count(page, 2), 0);
     passed(`${prefix}: AI black opening, white previews, alternating turns and white undo`);
 
-    await page.locator('[data-index="200"]').click();
+    await page.locator('.hit-target:is([aria-label^="选择 F2 "],[aria-label="编辑 F2"])').click();
     await page.locator("#restartButton").click(); await ready(page);
     await page.waitForTimeout(450);
     assert.equal(await count(page, 1), 1); assert.equal(await count(page, 2), 0);
@@ -157,9 +158,9 @@ try {
 
     await page.locator("#ponderToggle").uncheck();
     for (const index of [200, 201, 202, 203]) {
-      await page.locator(`[data-index="${index}"]`).click(); await ready(page);
+      await page.locator(`${pointSelector(index)}`).click(); await ready(page);
     }
-    await page.locator('[data-index="204"]').click();
+    await page.locator('.hit-target:is([aria-label^="选择 J2 "],[aria-label="编辑 J2"])').click();
     assert.equal(await page.locator("#stateText").innerText(), "你赢了");
     await page.locator("#undoButton").click(); await ready(page);
     assert.equal(await count(page, 2), 4);
@@ -180,7 +181,7 @@ try {
     const page = await ctx.newPage();
     await page.goto(`${origin}/plain/`); await ready(page);
     await page.locator("#colorSelect").selectOption("2"); await ready(page);
-    const box = await page.locator('[data-index="200"]').boundingBox();
+    const box = await page.locator('.hit-target:is([aria-label^="选择 F2 "],[aria-label="编辑 F2"])').boundingBox();
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
     assert.equal(await count(page, 2), 0);
     assert.equal(await page.locator(".pending-stone").getAttribute("fill"), "url(#whiteStone)");

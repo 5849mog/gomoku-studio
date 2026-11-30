@@ -1,3 +1,4 @@
+import { pointSelector, hintDetails } from "./board-selectors.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
@@ -70,7 +71,7 @@ async function environment(page, { saved = null, failSearch = false, blockSave =
 test('freestyle simple-mode retry preserves the existing stone and continues the failed AI turn', async () => {
   const f = await environment('index.html', { failSearch: true });
   try {
-    await f.load(); document.querySelector('[data-index="112"]').dispatchEvent(new f.dom.window.MouseEvent('click', { bubbles: true }));
+    await f.load(); document.querySelector('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').dispatchEvent(new f.dom.window.MouseEvent('click', { bubbles: true }));
     await flush(); await flush();
     const retry = [...document.querySelector('#simpleStatusRow').querySelectorAll('button')].find(button => button.textContent === '重试 AI');
     assert.equal(retry.hidden, false); assert.equal(document.querySelectorAll('#boardSvg [data-stone]').length, 1);
@@ -90,14 +91,14 @@ test('flow render bookkeeping is not exposed on live elements and game actions s
   const flows=[document.querySelector('#openingFlow'),document.querySelector('#simpleOpeningFlow')];
   assert.ok(flows.every(root=>root && !root.hasAttribute('data-content-key')));
   const before=flows.map(root=>root.textContent);
-  document.querySelector('#boardSvg [data-index="112"]').dispatchEvent(new f.dom.window.MouseEvent('click',{bubbles:true}));
+  document.querySelector('#boardSvg .hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').dispatchEvent(new f.dom.window.MouseEvent('click',{bubbles:true}));
   await settled();
   assert.ok(flows.some((root,index)=>root.textContent!==before[index]));
   assert.ok(flows.every(root=>!root.hasAttribute('data-content-key')));
  } finally { f.close(); }
 });
 function savedSession(f) { return replaySession(JSON.parse(localStorage.getItem(f.storageKey)).record); }
-function clickPoint(f, index) { document.querySelector(`#boardSvg [data-index="${index}"]`).dispatchEvent(new f.dom.window.MouseEvent('click', { bubbles: true })); }
+function clickPoint(f, index) { document.querySelector(`#boardSvg ${pointSelector(index)}`).dispatchEvent(new f.dom.window.MouseEvent('click', { bubbles: true })); }
 function publishHints(worker, indices=[110,111,113], job=worker.ponderJob) {
  worker.emit({type:'stats',phase:'ponder',requestId:job.requestId,sideToMove:job.sideToMove,sliceComplete:true,
   stats:{recommendations:indices.map(index=>({index,depth:12,score:20}))}});
@@ -106,14 +107,14 @@ test('a noncandidate input switches immediately to AI white hints and one automa
  const f=await environment('index.html',{holdSearch:true});
  try{
   localStorage.setItem('gomoku-candidate-reply-mode','manual');await f.load();const w=f.workers.at(-1);
-  assert.equal(document.querySelectorAll('[data-hint]').length,3);assert.equal(document.querySelector('#moveCandidates'),null);
+  assert.equal(document.querySelectorAll('.turn-hint').length,3);assert.equal(document.querySelector('#moveCandidates'),null);
   clickPoint(f,120);await settled();const q=w.searches.at(-1);assert.equal(w.searches.length,1);assert.equal(q.multiPV,3);assert.equal(q.sideToMove,2);assert.notEqual(q.timeMs,700);
-  assert.equal(document.querySelectorAll('[data-hint]').length,0);
+  assert.equal(document.querySelectorAll('.turn-hint').length,0);
   w.emit({type:'stats',requestId:q.requestId,sideToMove:2,stats:{recommendations:[110,111,113].map(index=>({index,depth:12}))}});f.advance(100);await settled();
-  assert.equal(document.querySelectorAll('[data-hint]').length,3);assert.equal(document.querySelector('[data-hint]').dataset.color,'2');
+  assert.equal(document.querySelectorAll('.turn-hint').length,3);assert.equal(String(hintDetails(document.querySelector('.turn-hint')).color),'2');
   w.emit({type:'move',requestId:q.requestId,result:{index:113}});await settled();assert.equal(document.querySelectorAll('[data-stone]').length,2);
-  assert.equal(document.querySelectorAll('[data-hint]').length,0);publishHints(w,[110,111,114]);f.advance(100);await settled();
-  assert.equal(document.querySelector('[data-hint]').dataset.color,'1');assert.equal(w.searches.length,1);
+  assert.equal(document.querySelectorAll('.turn-hint').length,0);publishHints(w,[110,111,114]);f.advance(100);await settled();
+  assert.equal(String(hintDetails(document.querySelector('.turn-hint')).color),'1');assert.equal(w.searches.length,1);
   assert.doesNotMatch(document.body.textContent,/未命中|榜外|落子复核|自选应手/);
  }finally{f.close();}
 });
@@ -121,15 +122,15 @@ test('follow hints switch black and white, reject the old job and ignore analysi
  const board=new Uint8Array(225);board[112]=1;board[97]=2;
  const s=new OpeningSession({rule:'taraguchi10',workflow:'follow',seed:{board,sideToMove:1}}),f=await environment('renju.html',{saved:{record:s.record(),perspective:2}});
  try{
-  await f.load();const w=f.workers.at(-1),old=w.ponderJob;publishHints(w);f.advance(100);assert.equal(document.querySelector('[data-hint]').dataset.color,'1');
-  clickPoint(f,120);await settled();assert.equal(w.searches,undefined);assert.equal(document.querySelectorAll('[data-hint]').length,0);
-  publishHints(w,[110,111,114]);f.advance(100);assert.equal(document.querySelector('[data-hint]').dataset.color,'2');
+  await f.load();const w=f.workers.at(-1),old=w.ponderJob;publishHints(w);f.advance(100);assert.equal(String(hintDetails(document.querySelector('.turn-hint')).color),'1');
+  clickPoint(f,120);await settled();assert.equal(w.searches,undefined);assert.equal(document.querySelectorAll('.turn-hint').length,0);
+  publishHints(w,[110,111,114]);f.advance(100);assert.equal(String(hintDetails(document.querySelector('.turn-hint')).color),'2');
   publishHints(w,[121,122,123],old);f.advance(100);
-  assert.equal(document.querySelector('[data-hint]').dataset.hint,'110');
+  assert.equal(String(hintDetails(document.querySelector('.turn-hint')).index),'110');
   const color=document.querySelector('#colorSelect');color.value='1';color.dispatchEvent(new f.dom.window.Event('change'));await settled();
-  assert.equal(document.querySelector('[data-hint]').dataset.color,'2');
-  clickPoint(f,121);await settled();publishHints(f.workers.at(-1),[110,111,114]);f.advance(100);assert.equal(document.querySelector('[data-hint]').dataset.color,'1');
-  document.querySelector('#undoButton').click();await settled();assert.equal(savedSession(f).board[121],0);assert.equal(document.querySelectorAll('[data-hint]').length,0);
+  assert.equal(String(hintDetails(document.querySelector('.turn-hint')).color),'2');
+  clickPoint(f,121);await settled();publishHints(f.workers.at(-1),[110,111,114]);f.advance(100);assert.equal(String(hintDetails(document.querySelector('.turn-hint')).color),'1');
+  document.querySelector('#undoButton').click();await settled();assert.equal(savedSession(f).board[121],0);assert.equal(document.querySelectorAll('.turn-hint').length,0);
  }finally{f.close();}
 });
 function verifyFormalDom(f, s) {
@@ -245,7 +246,7 @@ test('Renju automatic reply shares its search with three board hints, and its ex
 test('storage errors are visibly mirrored inline in simple mode and clear when the original notice clears', async () => {
   const f = await environment('index.html', { blockSave: true });
   try {
-    await f.load(); document.querySelector('[data-index="112"]').dispatchEvent(new f.dom.window.MouseEvent('click', { bubbles: true }));
+    await f.load(); document.querySelector('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').dispatchEvent(new f.dom.window.MouseEvent('click', { bubbles: true }));
     await flush(); await flush();
     const notice = document.querySelector('.simple-notice'); assert.equal(notice.hidden, false); assert.match(notice.textContent, /暂未保存/);
     assert.equal(document.querySelector('.simple-mode') !== null, true);
@@ -511,9 +512,9 @@ test('hint visibility persists, and AI takeover alternates sides and can be paus
   try {
     await f.load(); let w=f.workers.at(-1);
     const find = label => [...document.querySelectorAll('button')].find(b=>b.textContent===label && !b.hidden);
-    assert.ok(document.querySelectorAll('#boardSvg [data-hint]').length);
+    assert.ok(document.querySelectorAll('#boardSvg .turn-hint').length);
     find('隐藏棋盘提示').click();
-    assert.equal(document.querySelectorAll('#boardSvg [data-hint]').length, 0);
+    assert.equal(document.querySelectorAll('#boardSvg .turn-hint').length, 0);
     assert.equal(localStorage.getItem('gomoku-show-hints'), 'false');
     find('AI 接管我方').click(); await settled();
     let job=w.searches.at(-1); assert.equal(job.sideToMove,1);
@@ -614,7 +615,7 @@ test('hidden hints reduce background and automatic searches to one line without 
  const f=await environment('index.html',{holdSearch:true});
  try{
   f.dom.window.localStorage.setItem('gomoku-show-hints','false');await f.load();
-  const w=f.workers.at(-1);assert.equal(w.ponderJob.multiPV,1);assert.equal(document.querySelectorAll('#boardSvg [data-hint]').length,0);
+  const w=f.workers.at(-1);assert.equal(w.ponderJob.multiPV,1);assert.equal(document.querySelectorAll('#boardSvg .turn-hint').length,0);
   clickPoint(f,112);await settled();assert.equal(w.searches.at(-1).multiPV,1);
  }finally{f.close();}
 });
@@ -660,7 +661,7 @@ test('cancel recommendation rejects a late result and preserves the current boar
   const f = await environment('index.html', { holdSearch: true });
   try {
     await f.load(); const button = document.querySelector('#simpleRecommendButton');
-    const hints = () => [...document.querySelectorAll('#boardSvg [data-hint]')].map(node => node.dataset.hint);
+    const hints = () => [...document.querySelectorAll('#boardSvg .turn-hint')].map(node => hintDetails(node).index);
     const initial = hints(); assert.equal(initial.length, 3);
     button.click(); await settled(); const worker = f.workers.at(-1), job = worker.searches.at(-1);
     assert.equal(button.getAttribute('aria-label'), '取消推荐'); assert.equal(button.disabled, false);

@@ -1,3 +1,4 @@
+import { pointSelector } from "../tests/board-selectors.js";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { mkdir } from "node:fs/promises";
@@ -28,7 +29,7 @@ const engineFixture = `export class GomokuEngine {
 const pass = message => console.log("PASS", message);
 const rated = page => page.waitForFunction(() => document.querySelector("#simpleWinRate").dataset.state === "rated" && document.querySelector("#boardSvg").getAttribute("aria-busy") === "false", null, { timeout:60000 });
 const ready = page => page.waitForFunction(() => document.querySelector("#boardSvg").getAttribute("aria-disabled") === "false" && document.querySelector("#boardSvg").getAttribute("aria-busy") === "false", null, {timeout:60000});
-async function play(page, index) { await ready(page); await page.locator(`[data-index="${index}"]`).tap(); await page.locator(`[data-index="${index}"]`).tap(); }
+async function play(page, index) { await ready(page); await page.locator(`${pointSelector(index)}`).tap(); await page.locator(`${pointSelector(index)}`).tap(); }
 async function checkColors(page, ownColor, renju) {
   const mine = await page.locator("#playerWinRate").textContent(), other = await page.locator("#aiWinRate").textContent();
   const expected = `胜率 · 黑 ${ownColor === 1 ? mine : other} · 白 ${ownColor === 2 ? mine : other}`;

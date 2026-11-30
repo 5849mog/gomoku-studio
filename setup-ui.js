@@ -65,8 +65,8 @@ export function setupCustomUi({ getPosition, applyRecord, onModalChange, notify 
     keyboardIndex = index; render(); return true;
   }
   function selected(event) {
-    const target = event.target.closest("[data-index]");
-    return target ? Number(target.dataset.index) : view.nearestIntersection(event.clientX, event.clientY);
+    const index = view.indexForTarget(event.target);
+    return index >= 0 ? index : view.nearestIntersection(event.clientX, event.clientY);
   }
   document.querySelector("#openSetup").addEventListener("click", () => {
     const current = getPosition();

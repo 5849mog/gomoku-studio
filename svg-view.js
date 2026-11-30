@@ -1,5 +1,6 @@
 // Keep render bookkeeping out of the live document, while retaining element identity.
 const viewKeys = new WeakMap();
+export const svgViewKey = element => viewKeys.get(element);
 
 function rememberKey(element) {
   const key = element.getAttribute("data-view-key");

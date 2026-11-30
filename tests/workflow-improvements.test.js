@@ -1,3 +1,4 @@
+import { pointSelector } from "./board-selectors.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -48,7 +49,7 @@ test('custom setup alternates only after successful placements and undo restores
     document.querySelector('#openSetup').click();
     const alternate = document.querySelector('#setupAlternate'), svg = document.querySelector('#setupBoard');
     alternate.click(); assert.equal(alternate.getAttribute('aria-pressed'), 'true');
-    const place = index => svg.querySelector(`[data-index="${index}"]`).dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    const place = index => svg.querySelector(`${pointSelector(index)}`).dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     place(0); assert.equal(svg.querySelector('[data-stone="0"]').getAttribute('data-color'), '1');
     assert.equal(document.querySelector('[data-setup-tool="2"]').getAttribute('aria-pressed'), 'true');
     place(1); assert.equal(svg.querySelector('[data-stone="1"]').getAttribute('data-color'), '2');

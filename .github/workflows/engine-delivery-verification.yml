@@ -43,6 +43,8 @@ jobs:
           node --test tests/lan-game.test.js
           node scripts/lan-qa.js --source
           node scripts/lan-qa.js
+      - name: Board hints and responsive layouts
+        run: npm run test:board-hints
       - name: Real engine background and cancellation checks
         run: node scripts/engine-real-lifecycle-qa.js
       - name: Protected release and offline play

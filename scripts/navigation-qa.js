@@ -1,3 +1,4 @@
+import { pointSelector } from "../tests/board-selectors.js";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -29,7 +30,7 @@ const quick=page.locator('[aria-controls="simpleQuickTools"]'), panel=page.locat
 const tab=key=>panel.locator(`[data-quick-tab="${key}"]`);
 async function openTools() { await quick.tap(); await tab('tools').tap(); }
 const settle=()=>page.evaluate(()=>new Promise(resolve=>{let n=0;const f=()=>++n===5?resolve():requestAnimationFrame(f);requestAnimationFrame(f);}));
-async function tap(index){const p=page.locator(`#boardSvg [data-index="${index}"]`);await p.tap();await p.tap();}
+async function tap(index){const p=page.locator(`#boardSvg ${pointSelector(index)}`);await p.tap();await p.tap();}
 async function settings(rule,workflow){await page.locator('#simpleColor').tap();await page.locator('#ruleMode').selectOption(rule);await page.locator('#workflowMode').selectOption(workflow);await page.locator('#startMode').tap();await flow('start').first().waitFor();}
 async function importFile(name,text){await page.locator('#recordFile').setInputFiles({name,mimeType:name.endsWith('sgf')?'application/x-go-sgf':'application/json',buffer:Buffer.from(text)});await page.locator('#recordDialog').waitFor();}
 try{
@@ -56,20 +57,20 @@ try{
  await board.press('Home');assert.equal(await cursor.getAttribute('data-keyboard-point'),'112');
  await board.press('r');await page.getByRole('button',{name:'收起推荐',exact:true}).waitFor();
  await board.press('r');assert.equal(await board.locator('[data-recommendation]').count(),0);
- await board.locator('[data-index="112"]').tap();await preview.waitFor();
+ await board.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').tap();await preview.waitFor();
  for(const selector of ['#stateText','#simpleOpeningFlow h2','#openingFlow h2']) assert.match(await page.locator(selector).textContent(),/再点一次确认 · H8/);
  await page.keyboard.press('Escape');assert.equal(await preview.count(),0);
  assert.doesNotMatch(await page.locator('#simpleOpeningFlow h2').textContent(),/再点一次确认/);
  assert.equal(await page.locator('body.simple-mode').count(),1);
- await board.locator('[data-index="112"]').tap();await preview.waitFor();
+ await board.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').tap();await preview.waitFor();
  await page.getByRole('button',{name:'取消预选',exact:true}).tap();
  assert.equal(await preview.count(),0);assert.equal(await board.locator('[data-stone]').count(),0);
- await board.locator('[data-index="112"]').tap();await preview.waitFor();
+ await board.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').tap();await preview.waitFor();
  await page.getByRole('button',{name:'确认落子',exact:true}).tap();
  await page.waitForFunction(()=>document.querySelectorAll('#boardSvg [data-stone]').length===2);
  await board.press('Home');assert.equal(await cursor.getAttribute('data-available'),'false');
  assert.match(await page.locator('#boardCursorStatus').textContent(),/H8 · 黑棋/);
- await board.locator('[data-index="97"]').tap();await preview.waitFor();
+ await board.locator('.hit-target:is([aria-label^="选择 H9 "],[aria-label="编辑 H9"])').tap();await preview.waitFor();
  const stone=await board.locator('[data-stone="112"]').boundingBox();
  await page.touchscreen.tap(stone.x+stone.width/2,stone.y+stone.height/2);assert.equal(await preview.count(),1);
  assert.equal((await game()).moves.length,2);

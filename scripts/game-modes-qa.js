@@ -1,3 +1,4 @@
+import { pointSelector } from "../tests/board-selectors.js";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -24,14 +25,14 @@ async function draft(page, black, white, side, actor) {
   await openSetup(page); await page.locator("#clearSetup").click();
   for (const [color, indices] of [[1, black], [2, white]]) {
     await page.locator(`[data-setup-tool="${color}"]`).click();
-    for (const index of indices) await page.locator(`#setupBoard [data-index="${index}"]`).tap();
+    for (const index of indices) await page.locator(`#setupBoard ${pointSelector(index)}`).tap();
   }
   await page.locator("#setupSide").selectOption(String(side)); await page.locator("#setupActor").selectOption(actor);
 }
 async function begin(page) { await page.locator("#startSetup").click(); await page.waitForFunction(() => !document.querySelector("#setupDialog").open); }
 async function play(page, index) {
-  await page.locator(`#boardSvg [data-index="${index}"]`).tap();
-  await page.locator(`#boardSvg [data-index="${index}"]`).tap(); await ready(page);
+  await page.locator(`#boardSvg ${pointSelector(index)}`).tap();
+  await page.locator(`#boardSvg ${pointSelector(index)}`).tap(); await ready(page);
 }
 async function download(page, selector, filename) {
   await page.locator("#recordMenu summary").click();
@@ -48,12 +49,12 @@ try {
   const page = await context.newPage(); page.on("pageerror", error => report.errors.push(error.message));
   await page.goto(base); await ready(page);
   await openSetup(page);
-  await page.locator('#setupBoard [data-index="112"]').tap();
-  await page.locator('[data-setup-tool="2"]').click(); await page.locator('#setupBoard [data-index="112"]').tap();
+  await page.locator('#setupBoard .hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').tap();
+  await page.locator('[data-setup-tool="2"]').click(); await page.locator('#setupBoard .hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').tap();
   assert.equal(await page.locator('#setupBoard [data-stone="112"]').getAttribute("data-color"), "2");
   await page.locator("#undoSetup").click();
   assert.equal(await page.locator('#setupBoard [data-stone="112"]').getAttribute("data-color"), "1");
-  await page.locator('[data-setup-tool="0"]').click(); await page.locator('#setupBoard [data-index="112"]').tap();
+  await page.locator('[data-setup-tool="0"]').click(); await page.locator('#setupBoard .hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').tap();
   assert.equal(await page.locator("#setupBoard [data-stone]").count(), 0);
   await page.locator("#undoSetup").click(); await page.locator("#clearSetup").click(); await page.locator("#undoSetup").click();
   assert.equal(await page.locator("#setupBoard [data-stone]").count(), 1);

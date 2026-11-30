@@ -397,7 +397,7 @@ function render() {
   const turn = $("#matchTurn");
   if (turn) {
     turn.hidden = session.winner || ["setup", "choose"].includes(session.stage) || session.decision || session.offerCount > 0;
-    turn.dataset.color = String(session.color);
+    turn.classList.toggle("light-turn", session.color === 2);
     turn.textContent = `${colorName(session.color)}棋`;
   }
   const rule = $("#searchClock .rule-chip"), flow = $("#searchClock .workflow-chip");
@@ -602,7 +602,7 @@ $("#recommendationLegend").addEventListener("click", event => {
   if (button) previewPoint(index);
 });
 svg.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight Home End PageUp PageDown [ ] Enter Space 1 2 N B R Z P");
-const indexAt = event => { const target = event.target.closest("[data-index]"); return target ? Number(target.dataset.index) : view.nearestIntersection(event.clientX, event.clientY); };
+const indexAt = event => { const index = view.indexForTarget(event.target); return index >= 0 ? index : view.nearestIntersection(event.clientX, event.clientY); };
 svg.addEventListener("pointerdown", event => {
   pointerType = event.pointerType;
   if (pointerType === "mouse") boardContact = null;
