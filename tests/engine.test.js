@@ -235,3 +235,53 @@ test('legacy multi-PV results may omit recommendations, but supplied candidates 
   workers[0].send({ type: 'move', requestId: 2, result: { index: 113, recommendations: [{ index: 114 }] } });
   await assert.rejects(invalid, /无效推荐/); engine.dispose();
 });
+
+
+test('search rejects a substituted legal index when supplied coordinates disagree', async () => {
+  for (const result of [
+    { index: 113, x: 7, y: 7 },
+    { index: 113, x: 8, y: 6 },
+    { index: 113, x: '8', y: 7 },
+    { index: 113, x: 8, y: 7, recommendations: [{ index: 127, x: 8, y: 7 }] }
+  ]) {
+    const { engine, workers } = setup();
+    const job = engine.search({ board: position(), sideToMove: 2, requestId: 1, multiPV: result.recommendations ? 2 : 1 });
+    workers[0].send({ type: 'ready' }); await Promise.resolve();
+    workers[0].send({ type: 'move', requestId: 1, result });
+    await assert.rejects(job, /无效/); engine.dispose();
+  }
+});
+
+test('matching, partially supplied and index-only coordinates remain compatible', async () => {
+  for (const result of [{ index: 113 }, { index: 113, x: 8 }, { index: 113, y: 7 }, { index: 113, x: 8, y: 7 }]) {
+    const { engine, workers } = setup();
+    const job = engine.search({ board: position(), sideToMove: 2, requestId: 1 });
+    workers[0].send({ type: 'ready' }); await Promise.resolve();
+    workers[0].send({ type: 'move', requestId: 1, result });
+    assert.equal((await job).index, 113); engine.dispose();
+  }
+});
+
+test('matching recommendation coordinates and omitted fields remain compatible', async () => {
+  const { engine, workers } = setup();
+  const job = engine.search({ board: position(), sideToMove: 2, requestId: 1, multiPV: 2 });
+  workers[0].send({ type: 'ready' }); await Promise.resolve();
+  workers[0].send({ type: 'move', requestId: 1, result: { index: 113, x: 8, y: 7,
+    recommendations: [{ index: 113, x: 8, y: 7 }, { index: 127 }] } });
+  assert.deepEqual((await job).recommendations.map(move => move.index), [113, 127]); engine.dispose();
+});
+
+test('a transport cannot change the board snapshot used to reject occupied results', async () => {
+  const worker = new FakeWorker(); let changed = 0;
+  const send = worker.postMessage.bind(worker);
+  worker.postMessage = message => {
+    if (message.type === 'search') { message.board[112] = 0; changed++; }
+    send(message);
+  };
+  const engine = new GomokuEngine({ workerFactory: () => worker });
+  const job = engine.search({ board: position(), sideToMove: 2, requestId: 1 });
+  worker.send({ type: 'ready' }); await Promise.resolve();
+  assert.equal(changed, 1); assert.equal(worker.sent.at(-1).board[112], 0);
+  worker.send({ type: 'move', requestId: 1, result: { index: 112, x: 7, y: 7 } });
+  await assert.rejects(job, /无效/); engine.dispose();
+});

@@ -1,0 +1,30 @@
+name: Regenerate guard release artifacts
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/engine.test.js
+      - run: npm run prepare:release
+      - name: Export generated files
+        shell: bash
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const files = ['app-update.bundle.js','index.html','opening-app.bundle.js','renju.html','sw.js','update-page.bundle.js','update.html'];
+          for (const file of files) {
+            const text = fs.readFileSync(file).toString('base64');
+            for (let offset = 0; offset < text.length; offset += 32000) {
+              console.log('GUARD_ARTIFACT|' + file + '|' + (offset / 32000) + '|' + text.slice(offset, offset + 32000));
+            }
+          }
+          NODE
