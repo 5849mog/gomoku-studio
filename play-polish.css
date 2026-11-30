@@ -64,7 +64,7 @@
   border-radius: 50%;
   background: #333830;
 }
-.opening-page #matchTurn[data-color="2"]::before { background: #fffdf4; }
+.opening-page #matchTurn.light-turn::before { background: #fffdf4; }
 .opening-page .game-state + #matchTurn { margin-inline-start: auto; }
 .opening-page .board-toolbar #matchTurn:not([hidden]) ~ .search-clock { margin-inline-start: 0; }
 .opening-page .recommendation-legend .recommendation-key {
@@ -184,7 +184,7 @@
 .mode-side input { margin: 0; accent-color: var(--control-primary); }
 .mode-side label:has(:checked) { background: var(--control-pressed); border-color: var(--control-selected-border); }
 #simpleOpeningFlow [data-flow-action="preview"] { min-block-size: 40px; }
-[data-compare-side-by-side] .import-board [data-index] { cursor: crosshair; }
+[data-compare-side-by-side] .import-board .hit-target { cursor: crosshair; }
 [data-adjust-frame] { color: #8c3326 !important; font-weight: 650; }
 [data-adjust-frame]::after { content: " · 调整比例"; }
 [data-compare-side-by-side] .tool-workspace { flex-direction: column; }
@@ -204,7 +204,7 @@
 }
 @media (forced-colors: active) {
   .opening-page #matchTurn::before { background: CanvasText; border-color: CanvasText; }
-  .opening-page #matchTurn[data-color="2"]::before { background: Canvas; }
+  .opening-page #matchTurn.light-turn::before { background: Canvas; }
   .match-inspector { border-color: CanvasText; }
 }
 .opening-page :is(#recommendButton, #simpleRecommendButton)[data-board-confirm] {

@@ -21,7 +21,7 @@ try {
   const page = await desktop.newPage(); watch(page);
   await page.goto(`${origin}/plain/`); await ready(page);
   await page.locator("#timeSelect").selectOption("1000");
-  await page.locator('[data-index="112"]').click();
+  await page.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').click();
   await page.locator('[data-impact="112"]').waitFor({ state: "attached" });
   assert.equal(await page.locator("#boardSvg").getAttribute("data-board-action"), "place");
   assert.equal(await page.locator("html").getAttribute("data-game-phase"), "thinking");
@@ -72,7 +72,7 @@ try {
   await page.reload(); await ready(page);
   assert.equal(await page.locator("[data-stone]").count(), 6);
   assert.equal(await page.locator(".stone-impact").count(), 0);
-  await page.locator('[data-index="109"]').click();
+  await page.locator('.hit-target:is([aria-label^="选择 E8 "],[aria-label="编辑 E8"])').click();
   await page.waitForFunction(() => document.querySelector("#boardSvg")?.dataset.phase === "finished");
   assert.ok(await page.locator(".winning-ring").count() >= 5);
   assert.equal(await page.locator(".winning-connector").first().evaluate(element => getComputedStyle(element).animationName), "victoryDraw");
@@ -88,7 +88,7 @@ try {
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: "block" });
   const phone = await mobile.newPage(); watch(phone);
   await phone.goto(`${origin}/plain/`); await ready(phone);
-  const center = await phone.locator('[data-index="112"]').boundingBox();
+  const center = await phone.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').boundingBox();
   await phone.touchscreen.tap(center.x + center.width / 2, center.y + center.height / 2);
   assert.equal(await phone.locator(".pending-stone").count(), 1);
   assert.equal(await phone.locator(".aim-guides").count(), 1);
@@ -103,7 +103,7 @@ try {
   const reduced = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce", serviceWorkers: "block" });
   const quiet = await reduced.newPage(); watch(quiet);
   await quiet.goto(`${origin}/plain/`); await ready(quiet);
-  await quiet.locator('[data-index="112"]').click();
+  await quiet.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').click();
   assert.equal(await quiet.locator(".stone-impact").count(), 0);
   assert.equal(await quiet.locator("#boardSvg").getAttribute("data-board-action"), "reduced");
   assert.equal(await quiet.evaluate(() => document.getAnimations().length), 0);

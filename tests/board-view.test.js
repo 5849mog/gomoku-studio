@@ -127,10 +127,10 @@ test("AI answer halo requires a known occupied latest answer and editable boards
 test('three next-move hints use ranked SVG markers without stones or hit targets of their own',()=>{
  const svg=makeSvg(),view=createBoardView(svg),board=new Uint8Array(225);board[112]=1;
  const state={board,lastMove:112,canInteract:true,moveHints:[110,111,113].map((index,i)=>({index,color:2,rank:i+1}))};
- view.render(state);assert.equal((svg.innerHTML.match(/data-hint=/g)||[]).length,3);assert.equal((svg.innerHTML.match(/data-stone=/g)||[]).length,1);
+ view.render(state);assert.equal((svg.innerHTML.match(/class="turn-hint hint-/g)||[]).length,3);assert.equal((svg.innerHTML.match(/data-stone=/g)||[]).length,1);
  assert.equal((svg.innerHTML.match(/class="hit-target"/g)||[]).length,224);assert.equal((svg.innerHTML.match(/class="turn-hint-number"/g)||[]).length,3);
- assert.match(svg.innerHTML,/class="turn-hint hint-3"[^>]*data-color="2"/);
- board[113]=2;view.render({...state,moveHints:[]});assert.doesNotMatch(svg.innerHTML,/data-hint=/);
+ assert.match(svg.innerHTML,/class="turn-hint hint-3"[^>]*aria-label="白棋下一手候选 3/);
+ board[113]=2;view.render({...state,moveHints:[]});assert.doesNotMatch(svg.innerHTML,/class="turn-hint hint-/);
 });
 
 

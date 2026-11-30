@@ -1,3 +1,4 @@
+import { pointSelector } from "../tests/board-selectors.js";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
@@ -67,7 +68,7 @@ try {
     for (const [name, session] of scenarios) {
       await load(session);
       if (name === "forbidden") {
-        await page.locator('#boardSvg [data-index="112"]').tap(); await page.locator('#boardSvg [data-index="112"]').tap();
+        await page.locator('#boardSvg .hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').tap(); await page.locator('#boardSvg .hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').tap();
         await action("forbidden", "cancel").waitFor();
       }
       await settle();
@@ -106,7 +107,7 @@ try {
   assert.equal(await page.locator("#boardSvg").getAttribute("data-stage"), "offer10");
   report.checks.push("Ten-proposal route keeps the correct rule state");
   await load(scenarios.find(([n]) => n === "play")[1]);
-  for (const i of [0, 224]) { await page.locator(`#boardSvg [data-index="${i}"]`).tap(); await page.locator(`#boardSvg [data-index="${i}"]`).tap(); }
+  for (const i of [0, 224]) { await page.locator(`#boardSvg ${pointSelector(i)}`).tap(); await page.locator(`#boardSvg ${pointSelector(i)}`).tap(); }
   assert.deepEqual((await saved()).events.map(e => e.index), [0, 224]);
   report.checks.push("Both opposite corner intersections remain usable with touch confirmation");
   const position = await saved();

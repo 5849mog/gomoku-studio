@@ -457,7 +457,7 @@ export function createImageImport(root, { getPosition, applyRecord, close }) {
     return true;
   }
   svg.onclick = event => {
-    const target = event.target.closest("[data-index]"), index = target ? Number(target.dataset.index) : view.nearestIntersection(event.clientX, event.clientY);
+    const target = view.indexForTarget(event.target), index = target >= 0 ? target : view.nearestIntersection(event.clientX, event.clientY);
     if (comparing && compareMedia?.matches && index >= 0 && index < board.length) {
       referenceIndex = index;
       drawReference(); message(`原图对应交点 · ${coordinate(index)}`);

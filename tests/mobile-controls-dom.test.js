@@ -58,10 +58,10 @@ test('keyboard clicks remain usable after a cancelled touch and error labels do 
 test('unchanged board renders preserve actual nodes; in-place moves and overlay changes invalidate the cache', () => {
   const dom = new JSDOM('<svg></svg>'), svg = dom.window.document.querySelector('svg');
   const view = createBoardView(svg), board = new Uint8Array(225), state = { board, lastMove: -1, canInteract: true, overlayKey: 'A1' };
-  assert.equal(view.render(state), true); const originalTarget = svg.querySelector('[data-index="112"]');
+  assert.equal(view.render(state), true); const originalTarget = svg.querySelector('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])');
   const marker = dom.window.document.createElementNS('http://www.w3.org/2000/svg', 'g'); marker.setAttribute('data-overlay', 'A1'); svg.append(marker);
   for (let n = 0; n < 100; n++) assert.equal(view.render({ ...state }), false);
-  assert.equal(svg.querySelector('[data-index="112"]'), originalTarget); assert.equal(svg.querySelectorAll('[data-overlay]').length, 1);
+  assert.equal(svg.querySelector('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])'), originalTarget); assert.equal(svg.querySelectorAll('[data-overlay]').length, 1);
   board[112] = 1; state.lastMove = 112; assert.equal(view.render(state), true);
   assert.equal(svg.querySelectorAll('[data-stone]').length, 1); assert.equal(svg.querySelector('[data-overlay]'), null);
   state.overlayKey = 'A1,A2'; assert.equal(view.render(state), true); assert.equal(view.render(state), false);

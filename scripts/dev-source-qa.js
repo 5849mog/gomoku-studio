@@ -30,7 +30,7 @@ try {
   assert.equal(requests.some(url => /\.bundle\.js(?:\?|$)/.test(url)), false);
   assert.equal(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length), 0);
   await page.locator("#timeSelect").selectOption("100");
-  await page.locator('[data-index="112"]').click();
+  await page.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').click();
   await page.waitForFunction(() => document.querySelectorAll('#boardSvg [data-stone]').length === 2, null, { timeout: 45000 });
   console.log("PASS source mode runs without generated bundles, using the real engine");
   await appendFile(path.join(scratch, "opening-app.js"), "\n;globalThis.__SOURCE_QA_PROBE__ = 73;\n");

@@ -1,8 +1,8 @@
 const BASE = new URL("./", self.location.href);
 const PREFIX = `gomoku-rapfi:${BASE.pathname}:`;
-const RELEASE = "2026.11.29.4";
+const RELEASE = "2026.11.30.1";
 const SHELL_PREFIX = `gomoku-shell:${BASE.pathname}:`;
-const VERSION = SHELL_PREFIX + "261129-v107";
+const VERSION = SHELL_PREFIX + "261130-v108";
 const ENGINE_CACHE = PREFIX + "engine-250615";
 const OFFLINE_MARKER = new URL("__engine_offline_ready__", BASE).href;
 const url = path => new URL(path, BASE).href;
@@ -34,13 +34,13 @@ const CORE = [
 // BEGIN GENERATED ASSET INTEGRITY
 const ASSET_INTEGRITY = {
   "about.bundle.js?v=4": "sha384-aDT62s2Y/YMfLzDMe3vTgEGahaoDu8xvf2VbF14S+fx8NhimOVzSji+Dwbr9uXaS",
-  "report.bundle.js?v=2": "sha384-3gZ7bEz5o+GNBMMHOCugmpyeo4ZjCaebD2iHvVO+jlbd6MIqkmchHi3xpCdyovXq",
+  "report.bundle.js?v=2": "sha384-bgasr/eQ+aCCYgiTvqrJXGzfz2h52CPKMF4waMIdinCNns6Yv3pORxx5GqeGRQLb",
   "wordmark.bundle.js": "sha384-apPnfPuWNCRCHPEnfo16y+1h+9ofKMKDEzdsUe+vrA5kVkMbFnBADfXbNZ4LN8RD",
-  "app-update.bundle.js?v=38": "sha384-DBVE0pzClKqKBHv0kljD7FQZNkMOaAiXOGkxdh4DUqBUo27iInziCzt7rtx5ihVL",
-  "update-page.bundle.js": "sha384-aU8cMoNfMSPmoovx2hN+lseGFviJBfg4/TijnwIYsRfGqGk1Re0MdltFOivux9hh",
+  "app-update.bundle.js?v=38": "sha384-UySoWSGwpRuKNHF7+auacL3mNfMSo4hTSY/tP1YT+m75/dsKC9g0YTqD7DFJCYEb",
+  "update-page.bundle.js": "sha384-cShSHtJMC7AQuZjxp14Nc7iaYbffczdsSCVQg+3UEgQNNSptjutgpCur2z9PzIdU",
   "remote-engine-ui.bundle.js?v=46": "sha384-yR6G+F0AUDhc9/FDf8zcFwokxKiMnHMpnaQ0aNDQCB6TTy/iB/j6+t7GVLe5Cgpl",
-  "opening-app.bundle.js": "sha384-Vp+KhAwAutD5SiAQiqk3u/gnyEAUIWxo6eds5Qa3Aqsumc22jBSRW814Uqoe5qpl",
-  "lan-app.bundle.js": "sha384-kYQBfR5DPQE1f7pOR4Op1iL2xihYBNY+8Mq8vBb7fD0JjuaqmpTNNLspptwfCsHA",
+  "opening-app.bundle.js": "sha384-HyYWFi0LxTbCbThBEDaX1H5hqo4D4ljvpRjBaBY6zm2QPujKkV5mhR1kvdKHUr+4",
+  "lan-app.bundle.js": "sha384-YH8hIGlVufigg2R+4nKIKKlYuxrhf34kFeAsmwrC5nTMsQyuFYsD9NkTT0Bm/d3U",
   "engine.worker.bundle.js?v=46": "sha384-RcGfqU/6a73MtuzIa3nxTxZzMh+4K+2E5EdT4DUh81+a3blfgIQxJCwF6+9I6UDD"
 };
 // END GENERATED ASSET INTEGRITY

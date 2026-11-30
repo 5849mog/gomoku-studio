@@ -1,3 +1,4 @@
+import { pointSelector } from "../tests/board-selectors.js";
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
@@ -34,15 +35,15 @@ try{
   await page.locator('#ponderToggle').uncheck();await page.waitForTimeout(650);
   assert.equal(await points(page),'1');assert.equal((await saved(page)).points[0].ply,2);
   const initial=await snapshot(page);
-  await page.locator('[data-index="97"]').tap();assert.equal(await count(page),2);
+  await page.locator('.hit-target:is([aria-label^="选择 H9 "],[aria-label="编辑 H9"])').tap();assert.equal(await count(page),2);
   await page.locator('#undoButton').tap();assert.deepEqual(await snapshot(page),initial);
   pass(`${prefix}: repeated ponder replaces one point; cancelling a pending touch leaves all three indicators unchanged`);
-  await page.locator('[data-index="97"]').tap();await page.locator('[data-index="97"]').tap();await ready(page);
+  await page.locator('.hit-target:is([aria-label^="选择 H9 "],[aria-label="编辑 H9"])').tap();await page.locator('.hit-target:is([aria-label^="选择 H9 "],[aria-label="编辑 H9"])').tap();await ready(page);
   assert.equal(await count(page),4);assert.equal(await rate(page),'20%');assert.equal(await points(page),'3');
   let history=await saved(page);assert.deepEqual(history.points.map(p=>p.ply),[2,3,4]);
   assert.equal(history.points.at(-1).kind,'continuation');
   await page.locator('#undoButton').tap();await ready(page);assert.deepEqual(await snapshot(page),initial);
-  await page.locator('[data-index="98"]').tap();await page.locator('[data-index="98"]').tap();await ready(page);
+  await page.locator('.hit-target:is([aria-label^="选择 I9 "],[aria-label="编辑 I9"])').tap();await page.locator('.hit-target:is([aria-label^="选择 I9 "],[aria-label="编辑 I9"])').tap();await ready(page);
   history=await saved(page);assert.equal(history.moves[2],98);assert.deepEqual(history.points.map(p=>p.ply),[2,3,4]);
   const branch=await snapshot(page);
   await page.reload();await ready(page);assert.deepEqual(await snapshot(page),branch);
@@ -57,10 +58,10 @@ try{
   assert.equal(await points(page),'0');assert.equal(await rate(page),'—');
   assert.equal(await page.locator('#winRateBar').getAttribute('aria-valuenow'),null);
   pass(`${prefix}: MultiPV second candidate cannot overwrite win rate; import preview/cancel preserves history and confirmed import clears it`);
-  await page.locator('[data-index="97"]').tap();await page.locator('[data-index="97"]').tap();
+  await page.locator('.hit-target:is([aria-label^="选择 H9 "],[aria-label="编辑 H9"])').tap();await page.locator('.hit-target:is([aria-label^="选择 H9 "],[aria-label="编辑 H9"])').tap();
   await page.locator('#undoButton').tap();await ready(page);await page.waitForTimeout(450);
   assert.equal(await count(page),2);assert.equal(await points(page),'0');assert.equal(await rate(page),'—');
-  await page.locator('[data-index="98"]').tap();await page.locator('[data-index="98"]').tap();
+  await page.locator('.hit-target:is([aria-label^="选择 I9 "],[aria-label="编辑 I9"])').tap();await page.locator('.hit-target:is([aria-label^="选择 I9 "],[aria-label="编辑 I9"])').tap();
   await page.locator('#restartButton').tap();await ready(page);await page.waitForTimeout(450);
   assert.equal(await count(page),0);assert.equal(await points(page),'0');assert.equal(await rate(page),'—');
   await page.locator('#colorSelect').selectOption('2');await ready(page);
@@ -91,7 +92,7 @@ try{
   const marker=page.locator('[data-rank="1"]');
   if(!await marker.count())break;
   const index=await marker.getAttribute('data-recommendation');
-  await page.locator(`[data-index="${index}"]`).tap();await page.locator(`[data-index="${index}"]`).tap();
+  await page.locator(`${pointSelector(index)}`).tap();await page.locator(`${pointSelector(index)}`).tap();
   await page.waitForFunction(()=>['轮到你落子','你赢了','AI 获胜','平局'].includes(document.querySelector('#stateText').textContent));
   if(await page.locator('#stateText').innerText()!=='轮到你落子')break;
  }

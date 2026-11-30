@@ -1,3 +1,4 @@
+import { pointSelector } from "../tests/board-selectors.js";
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createDevServer } from './dev-server.js';
@@ -25,7 +26,7 @@ try {
   await host.locator('#incoming').fill(answer); await host.locator('#submit').click();
   await Promise.all(pages.map(page => page.locator('#connected').waitFor({ timeout: 30000 })));
   for (const [page,index] of [[host,0],[guest,15],[host,1],[guest,16],[host,2],[guest,17],[host,3],[guest,18],[host,4]]) {
-    await page.locator(`#lanBoard [data-index="${index}"]`).dispatchEvent('click');
+    await page.locator(`#lanBoard ${pointSelector(index)}`).dispatchEvent('click');
     await Promise.all(pages.map(p => p.locator(`#lanBoard [data-stone="${index}"]`).waitFor({timeout:10000})));
   }
   for (const page of pages) {

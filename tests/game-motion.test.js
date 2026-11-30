@@ -1,3 +1,4 @@
+import { hintDetails } from "./board-selectors.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
@@ -52,9 +53,9 @@ test("rapid candidate moves and hover updates keep ranks, stones and rings conne
       f.state.hoverIndex = update % 2 ? 111 : -1;
       f.view.render(f.state);
       for (const [rank, marker] of markers.entries()) {
-        assert.equal(f.svg.querySelector(`.turn-hint[data-rank="${rank + 1}"]`), marker);
+        assert.equal(f.svg.querySelector(`.turn-hint.hint-${rank + 1}`), marker);
         assert.equal(marker.querySelector("text"), numbers[rank]);
-        assert.equal(Number(marker.dataset.hint), indices[rank]);
+        assert.equal(hintDetails(marker).index, indices[rank]);
         assert.equal(marker.querySelector("circle").getAttribute("cx"), String(46 + indices[rank] % 15 * 528 / 14));
       }
     }

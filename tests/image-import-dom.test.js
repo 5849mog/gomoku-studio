@@ -71,7 +71,7 @@ test("recognition reveals a real SVG grid with stones and editable targets throu
 test("original comparison aligns the grid and preserves corrections, undo history and the current game", async () => {
   const { dom, $, ui, load, canvas, frame, lastDraw, applied } = fixture();
   await load(); const rect = frame(); $('[data-recognize]').click();
-  $('svg [data-index="100"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+  $('svg .hit-target:is([aria-label^="选择 K9 "],[aria-label="编辑 K9"])').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
   const counts = $('.image-counts').textContent;
   assert.match(counts, /黑 2 · 白 1/); assert.equal($('[data-undo]').disabled, false);
   $('[data-compare]').click();
@@ -102,7 +102,7 @@ test("finds uncertain points in order and restores their focus when a correction
   assert.match($('.image-counts').textContent, /待检查 225/);
   $('[data-next-uncertain]').click(); assert.equal($('[data-check-focus]').getAttribute('data-check-focus'), '0');
   $('[data-next-uncertain]').click(); assert.equal($('[data-check-focus]').getAttribute('data-check-focus'), '1');
-  $('svg [data-index="1"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+  $('svg .hit-target:is([aria-label^="选择 B15 "],[aria-label="编辑 B15"])').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
   assert.match($('.image-counts').textContent, /待检查 224/); assert.equal($('[data-check-focus]'), null);
   $('[data-undo]').click(); assert.match($('.image-counts').textContent, /待检查 225/);
   assert.equal($('[data-check-focus]').getAttribute('data-check-focus'), '1');

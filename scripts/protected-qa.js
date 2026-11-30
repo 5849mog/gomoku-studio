@@ -1,3 +1,4 @@
+import { pointSelector } from "../tests/board-selectors.js";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { createDevServer } from "./dev-server.js";
@@ -22,9 +23,13 @@ const ready = () => page.waitForFunction(() => {
 try {
   await page.goto(origin, { waitUntil: "domcontentloaded" });
   await ready();
+  assert.ok(await page.locator('#boardSvg .hit-target').count() > 0);
+  assert.equal(await page.locator('#boardSvg .hit-target[data-index]').count(), 0);
+  assert.equal(await page.locator('#boardSvg .turn-hint[data-hint], #boardSvg .turn-hint[data-color], #boardSvg .turn-hint[data-rank]').count(), 0);
+  assert.ok(await page.locator('#boardSvg .hit-target[aria-label]').count() > 0);
   console.log("PASS protected app startup");
   await page.locator("#timeSelect").selectOption("100");
-  await page.locator('[data-index="112"]').click();
+  await page.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').click();
   await page.waitForFunction(() => document.querySelectorAll('[data-stone][data-color="2"]').length === 1, null, { timeout: 45000 });
   await ready();
   console.log("PASS first AI response");
@@ -34,7 +39,7 @@ try {
   assert.equal(await page.locator("#boardSvg [data-stone]").count(), 2);
   await page.locator("#undoButton").click(); await ready();
   assert.equal(await page.locator("#boardSvg [data-stone]").count(), 0);
-  await page.locator('[data-index="112"]').click();
+  await page.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').click();
   await page.waitForFunction(() => document.querySelectorAll('[data-stone][data-color="2"]').length === 1, null, { timeout: 45000 });
   await ready();
   console.log("PASS recommendations and undo");
@@ -57,9 +62,9 @@ try {
   assert.equal(await page.locator('[data-stone][data-color="1"]').count(), 1);
   const empty = await page.evaluate(() => {
     const occupied = new Set([...document.querySelectorAll("[data-stone]")].map(node => Number(node.dataset.stone)));
-    return [...document.querySelectorAll("[data-index]")].map(node => Number(node.dataset.index)).find(index => !occupied.has(index));
+    return Array.from({ length: 225 }, (_, index) => index).find(index => !occupied.has(index));
   });
-  await page.locator('[data-index="' + empty + '"]').click();
+  await page.locator('' + pointSelector(empty) + '').click();
   await page.waitForFunction(() => document.querySelectorAll('[data-stone][data-color="2"]').length === 2, null, { timeout: 45000 });
   await ready();
   await context.setOffline(false);
@@ -102,7 +107,7 @@ try {
       await game.locator('#simpleOpeningFlow [data-flow-action="decision"][data-value="keep"]').click();
     }
     const index = rule === "renju" ? 112 : 97, count = rule === "renju" ? 1 : 2;
-    await game.locator('#boardSvg [data-index="' + index + '"]').click();
+    await game.locator('#boardSvg ' + pointSelector(index) + '').click();
     await game.waitForFunction(count => document.querySelectorAll("#boardSvg [data-stone]").length === count, count, { timeout: 30000 });
     assert.deepEqual(modeErrors, []);
     await modes.close();

@@ -90,7 +90,7 @@ try{
  pass('A missing page cache is repaired without removing pinned engine files');
  assert.deepEqual(newModelRequests,[],'Unexpected model downloads: '+JSON.stringify(newModelRequests));pass(`Pinned engine models are reused without downloading again (${oldWorkerRequests.length} previous-worker requests excluded)`);
  await ctx.setOffline(true);await page.goto(new URL('?view=simple&computer-launch=1',page.url()).href);await ready(2);
- await page.locator('[data-index="97"]').tap();await page.locator('[data-index="97"]').tap();await ready(4);
+ await page.locator('.hit-target:is([aria-label^="选择 H9 "],[aria-label="编辑 H9"])').tap();await page.locator('.hit-target:is([aria-label^="选择 H9 "],[aria-label="编辑 H9"])').tap();await ready(4);
  await page.locator('#simpleUndoButton').tap();await ready(2);
  const current=await page.evaluate(()=>JSON.parse(localStorage.getItem('gomoku-opening:/plain/:v1')));assert.equal(current.unified,true);assert.equal(current.record.workflow,'duel');assert.deepEqual(current.record.events.map(e=>e.index),[112,113]);
  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('gomoku-game:/plain/:v1')).moves),[112,113]);

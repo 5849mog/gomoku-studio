@@ -1,3 +1,4 @@
+import { pointSelector } from "../tests/board-selectors.js";
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
@@ -10,9 +11,9 @@ const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{
 const report={version:APP_VERSION,startedAt:new Date().toISOString(),browser:browser.version(),method:'Real single-thread Rapfi WASM, no engine doubles; frame-by-frame current-color checks and one-screen layouts.',checks:[],layouts:[],frames:[],sources:{}};
 const pass=name=>{console.log('PASS',name);report.checks.push(name);};
 for(const name of ['opening-app.js','board-view.js','turn-hints.js','engine-jobs.js','styles.css','scripts/board-hints-qa.js'])report.sources[name]=createHash('sha256').update(await readFile(new URL('../'+name,import.meta.url))).digest('hex');
-const hintRows=page=>page.locator('[data-hint]').evaluateAll(nodes=>nodes.map(n=>({index:+n.dataset.hint,color:+n.dataset.color,rank:+n.dataset.rank})));
-const waitHints=page=>page.waitForFunction(()=>document.querySelectorAll('[data-hint]').length>0,undefined,{timeout:30000});
-const tap=async(page,index)=>{await page.locator(`#boardSvg [data-index="${index}"]`).tap();await page.locator(`#boardSvg [data-index="${index}"]`).tap();};
+const hintRows=page=>page.locator('.turn-hint').evaluateAll(nodes=>nodes.map(n=>{ const m=/^(黑|白)棋下一手候选 (\d+) ([A-O])(\d+)$/.exec(n.getAttribute('aria-label')); return {index:(15-Number(m[4]))*15+m[3].charCodeAt(0)-65,color:m[1]==='黑'?1:2,rank:Number(m[2])}; }));
+const waitHints=page=>page.waitForFunction(()=>document.querySelectorAll('.turn-hint').length>0,undefined,{timeout:30000});
+const tap=async(page,index)=>{await page.locator(`#boardSvg ${pointSelector(index)}`).tap();await page.locator(`#boardSvg ${pointSelector(index)}`).tap();};
 const sizes=[[320,568],[360,640],[390,844],[780,360],[844,390],[768,1024],[820,1180],[1024,768],[1440,900]];
 async function layouts(page,name,mode){
  for(const [width,height] of sizes){await page.setViewportSize({width,height});await page.waitForTimeout(140);
@@ -36,13 +37,15 @@ try{
    const NativeWorker=window.Worker;window.hintJobs=[];window.hintFrames=[];
    window.Worker=class extends NativeWorker{postMessage(data,...args){if(['ponder','search'].includes(data.type))hintJobs.push(data);return super.postMessage(data,...args);}};
    document.addEventListener('DOMContentLoaded',()=>new MutationObserver(()=>{
-    const svg=document.querySelector('#boardSvg'),nodes=[...svg.querySelectorAll('[data-hint]')],stones=[...svg.querySelectorAll('[data-stone]')];
-    if(nodes.length)hintFrames.push({stones:stones.length,points:nodes.map(n=>({index:+n.dataset.hint,color:+n.dataset.color,occupied:stones.some(s=>s.dataset.stone===n.dataset.hint)}))});
+    const svg=document.querySelector('#boardSvg'),nodes=[...svg.querySelectorAll('.turn-hint')],stones=[...svg.querySelectorAll('[data-stone]')];
+    if(nodes.length)hintFrames.push({stones:stones.length,points:nodes.map(n=>{const m=/^(黑|白)棋下一手候选 (\d+) ([A-O])(\d+)$/.exec(n.getAttribute('aria-label'));const index=(15-Number(m[4]))*15+m[3].charCodeAt(0)-65;return {index,color:m[1]==='黑'?1:2,occupied:stones.some(s=>Number(s.dataset.stone)===index)};})});
    }).observe(document.querySelector('#boardSvg'),{childList:true}));
   },{record,workflow});
   page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const name=workflow==='freestyle'?'index.html':'renju.html';await page.goto(origin+name+'?view=simple');
   await waitHints(page);assert.equal(await page.locator('#moveCandidates').count(),0);assert.equal(await page.locator('#candidateReplyMode').count(),0);
+  assert.ok(await page.locator('#boardSvg .turn-hint').count() > 0);
+  assert.equal(await page.locator('#boardSvg .turn-hint[data-hint], #boardSvg .turn-hint[data-rank], #boardSvg .turn-hint[data-color]').count(), 0);
   if(workflow==='freestyle')assert.equal((await hintRows(page)).length,3);
   await page.waitForFunction(()=>document.querySelector('#boardSvg').getAttribute('aria-disabled')==='false',undefined,{timeout:30000});
   pass(`${workflow}: current legal colored points appear with no panel or mode control`);

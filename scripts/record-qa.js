@@ -30,8 +30,8 @@ try {
       page.on("pageerror", error => errors.push(error.message));
       page.on("response", response => { if (response.status() >= 400) resources.push(response.url()); });
       await page.goto(`${origin}/ai/`); await ready(page);
-      await page.locator('[data-index="112"]').click(); await ready(page);
-      await page.locator('[data-index="113"]').click(); await ready(page);
+      await page.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').click(); await ready(page);
+      await page.locator('.hit-target:is([aria-label^="选择 I8 "],[aria-label="编辑 I8"])').click(); await ready(page);
       const history = await saved(page); assert.equal(history.moves.length, 4);
       await page.reload(); await ready(page); assert.deepEqual(await saved(page), history); assert.equal(await count(page), 4);
       await page.locator("#undoButton").click(); await ready(page); assert.equal(await count(page), 2); assert.equal((await saved(page)).moves.length, 2);
@@ -45,7 +45,7 @@ try {
       passed(channel, "human-only saved turn resumes fresh AI search; undo removes both actual moves");
 
       await page.locator("#colorSelect").selectOption("2"); await ready(page);
-      await page.locator('[data-index="200"]').click(); await ready(page);
+      await page.locator('.hit-target:is([aria-label^="选择 F2 "],[aria-label="编辑 F2"])').click(); await ready(page);
       await page.reload(); await ready(page); assert.equal(await count(page), 3);
       await page.locator("#undoButton").click(); await ready(page); assert.equal(await count(page), 1);
       await page.reload(); await ready(page); assert.equal(await count(page), 1);
@@ -75,13 +75,13 @@ try {
       }
       passed(channel, "downloaded JSON and SGF contain only actual moves and round trip exactly");
 
-      await page.locator('[data-index="97"]').click();
+      await page.locator('.hit-target:is([aria-label^="选择 H9 "],[aria-label="编辑 H9"])').click();
       await upload(page, record([14, 224], 1)); await page.locator("#confirmImport").click(); await ready(page); await page.waitForTimeout(450);
       assert.deepEqual((await saved(page)).moves, [14, 224]); assert.equal(await count(page), 2);
       await page.locator("#recommendButton").click();
       await upload(page, record([0, 210], 1)); await page.locator("#confirmImport").click(); await ready(page); await page.waitForTimeout(450);
       assert.deepEqual((await saved(page)).moves, [0, 210]); assert.equal(await page.locator("[data-recommendation]").count(), 0);
-      await page.locator('[data-index="112"]').click(); await page.locator("#restartButton").click(); await ready(page); await page.waitForTimeout(450);
+      await page.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').click(); await page.locator("#restartButton").click(); await ready(page); await page.waitForTimeout(450);
       assert.equal(await count(page), 0); assert.deepEqual((await saved(page)).moves, []);
       passed(channel, "imports, recommendation cancellation and new game discard all old search responses");
 
@@ -92,7 +92,7 @@ try {
       await page.reload(); await page.waitForFunction(() => document.querySelector("#stateText").textContent === "你赢了");
       assert.equal(await count(page), 9); await page.locator("#undoButton").click(); await ready(page);
       assert.equal(await count(page), 8); assert.equal(await page.locator("#boardSvg .winning-ring").count(), 0);
-      await page.locator('[data-index="4"]').click(); assert.equal(await page.locator("#boardSvg .winning-ring").count(), 5);
+      await page.locator('.hit-target:is([aria-label^="选择 E15 "],[aria-label="编辑 E15"])').click(); assert.equal(await page.locator("#boardSvg .winning-ring").count(), 5);
       await page.screenshot({ path: `.cache/record-qa/${channel}-win.png` });
       passed(channel, "terminal import and reload retain victory rings; undo removes them and play restores them");
 
@@ -105,26 +105,26 @@ try {
       await damaged.addInitScript(() => localStorage.setItem(`gomoku-game:${location.pathname}:v1`, "corrupt"));
       const damagedPage = await damaged.newPage(); await damagedPage.goto(`${origin}/ai/`); await ready(damagedPage);
       assert.equal(await count(damagedPage), 0); assert.match(await damagedPage.locator("#gameNotice").innerText(), /未能读取/);
-      await damagedPage.locator('[data-index="112"]').click(); await ready(damagedPage); assert.equal(await count(damagedPage), 2); await damaged.close();
+      await damagedPage.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').click(); await ready(damagedPage); assert.equal(await count(damagedPage), 2); await damaged.close();
       const blocked = await browser.newContext({ serviceWorkers: "block" }); await installDouble(blocked);
       await blocked.addInitScript(() => { Storage.prototype.setItem = () => { throw new DOMException("Quota exceeded", "QuotaExceededError"); }; });
       const blockedPage = await blocked.newPage(); await blockedPage.goto(`${origin}/ai/`); await ready(blockedPage);
-      await blockedPage.locator('[data-index="112"]').click(); await ready(blockedPage);
+      await blockedPage.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').click(); await ready(blockedPage);
       assert.equal(await count(blockedPage), 2); assert.match(await blockedPage.locator("#gameNotice").innerText(), /暂未保存/); await blocked.close();
       passed(channel, "corrupt save and storage write failure still allow continued play with clear notice");
 
       for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { width: 844, height: 390 }]) {
         const mobile = await browser.newContext({ serviceWorkers: "block", hasTouch: true, isMobile: true, viewport }); await installDouble(mobile);
         const phone = await mobile.newPage(); await phone.goto(`${origin}/ai/`); await ready(phone);
-        await phone.locator('[data-index="112"]').tap(); assert.equal(await count(phone), 0);
+        await phone.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').tap(); assert.equal(await count(phone), 0);
         await phone.reload(); await ready(phone); assert.equal(await phone.locator(".pending-stone").count(), 0);
         await upload(phone, record([112, 113])); await phone.locator("#recordDialog").waitFor({ state: "visible" });
         const fits = await phone.evaluate(() => {
           const rect = document.querySelector("#recordDialog").getBoundingClientRect();
           return rect.x >= 0 && rect.right <= innerWidth + 1 && rect.y >= 0 && rect.bottom <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth;
         }); assert.ok(fits); await phone.locator("#confirmImport").tap(); await ready(phone);
-        await phone.locator('[data-index="97"]').tap(); assert.equal(await count(phone), 2);
-        await phone.locator('[data-index="97"]').tap(); await ready(phone); assert.equal(await count(phone), 4);
+        await phone.locator('.hit-target:is([aria-label^="选择 H9 "],[aria-label="编辑 H9"])').tap(); assert.equal(await count(phone), 2);
+        await phone.locator('.hit-target:is([aria-label^="选择 H9 "],[aria-label="编辑 H9"])').tap(); await ready(phone); assert.equal(await count(phone), 4);
         await phone.locator("#undoButton").tap(); await ready(phone); assert.equal(await count(phone), 2);
         await phone.locator("#recordMenu summary").tap(); assert.equal(await phone.locator("#exportJson").isVisible(), true);
         await phone.screenshot({ path: `.cache/record-qa/${channel}-${viewport.width}x${viewport.height}.png` }); await mobile.close();

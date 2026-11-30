@@ -1,3 +1,4 @@
+import { pointSelector } from "../tests/board-selectors.js";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { mkdir } from "node:fs/promises";
@@ -42,7 +43,7 @@ const flow = "#simpleOpeningFlow";
 const action = (name, value) => page.locator(`${flow} [data-flow-action="${name}"]${value === undefined ? "" : `[data-value="${value}"]`}`);
 const stage = value => page.waitForFunction(value => document.querySelector("#boardSvg").dataset.stage === value, value, { timeout: 60000 });
 const manual = () => page.waitForFunction(() => document.querySelector("#boardSvg").getAttribute("aria-disabled") === "false" && document.querySelector("#boardSvg").getAttribute("aria-busy") === "false", null, { timeout: 60000 });
-async function play(index) { await manual(); const point = page.locator(`#boardSvg [data-index="${index}"]`); await point.tap(); await point.tap(); }
+async function play(index) { await manual(); const point = page.locator(`#boardSvg ${pointSelector(index)}`); await point.tap(); await point.tap(); }
 async function selectRule(rule, workflow = "copilot") { await page.locator("#simpleColor").tap(); await page.locator("#ruleMode").selectOption(rule); await page.locator("#workflowMode").selectOption(workflow); await page.locator("#startMode").tap(); await stage("setup"); }
 async function decide(choice) { await page.waitForFunction(({flow, choice}) => { const button = document.querySelector(flow + ' [data-choice="' + choice + '"]'); return button && !button.disabled; }, {flow, choice}, {timeout:60000}); await action("decision", choice).tap(); }
 function pass(message) { console.log("PASS", message); }

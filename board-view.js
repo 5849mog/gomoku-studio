@@ -1,6 +1,6 @@
 import { SIZE, winningLines } from "./game-rules.js";
 import { fitBoardToSlot } from "./board-layout.js";
-import { rememberSvgViewKeys, syncSvgChildren } from "./svg-view.js";
+import { rememberSvgViewKeys, syncSvgChildren, svgViewKey } from "./svg-view.js";
 
 const PAD = 46;
 const STEP = 528 / (SIZE - 1);
@@ -191,8 +191,7 @@ function renderBoard(boardSvg, state, idPrefix) {
       svg += '<circle class="pending-stone" cx="' + p.x + '" cy="' + p.y + '" r="12.3" fill="' + previewFill + '" data-view-key="pending-' + index + '"/>';
     }
     if (canInteract) {
-      svg += '<circle class="hit-target" cx="' + p.x + '" cy="' + p.y + '" r="17" data-index="' + index +
-        '" role="button" aria-label="' + (editable ? '编辑 ' + coordinate(index) : '选择 ' + coordinate(index) + (playerColor === 1 ? ' 落黑子' : ' 落白子')) + '" tabindex="-1" data-view-key="hit-' + index + '"/>';
+      svg += '<circle class="hit-target" cx="' + p.x + '" cy="' + p.y + '" r="17" role="button" aria-label="' + (editable ? '编辑 ' + coordinate(index) : '选择 ' + coordinate(index) + (playerColor === 1 ? ' 落黑子' : ' 落白子')) + '" tabindex="-1" data-view-key="hit-' + index + '"/>';
     }
   }
   // Rank order stays fixed even when candidates cross on the board. Updating a
@@ -215,7 +214,7 @@ function renderBoard(boardSvg, state, idPrefix) {
     const index = hint.index;
     if (Number.isInteger(index) && index >= 0 && index < board.length && !editable && !board[index] && !recommendations.length) {
       const p = point(index), rank = order + 1;
-      svg += `<g class="turn-hint hint-${rank}" data-hint="${index}" data-rank="${rank}" data-color="${hint.color}" role="img" aria-label="${hint.color === 1 ? "黑" : "白"}棋下一手候选 ${rank} ${coordinate(index)}"><title>${hint.color === 1 ? "黑" : "白"}棋下一手 · 候选 ${rank}</title><circle cx="${p.x}" cy="${p.y}" r="11.5"/><text class="turn-hint-number" x="${p.x}" y="${p.y}">${rank}</text></g>`;
+      svg += `<g class="turn-hint hint-${rank}" role="img" aria-label="${hint.color === 1 ? "黑" : "白"}棋下一手候选 ${rank} ${coordinate(index)}"><title>${hint.color === 1 ? "黑" : "白"}棋下一手 · 候选 ${rank}</title><circle cx="${p.x}" cy="${p.y}" r="11.5"/><text class="turn-hint-number" x="${p.x}" y="${p.y}">${rank}</text></g>`;
     }
   }
   for (const [order, index] of [...new Set(lines.flat())].entries()) {
@@ -262,6 +261,13 @@ export function createBoardView(boardSvg, { idPrefix = "" } = {}) {
   fitBoardToSlot(boardSvg);
   let previousKey, previousBoard, reversed = false;
   return {
+    indexForTarget(target) {
+      const node = target?.closest?.(".hit-target");
+      if (!node || !boardSvg.contains?.(node)) return -1;
+      const match = /^hit-(\d+)$/.exec(svgViewKey(node) ?? "");
+      const index = match ? Number(match[1]) : -1;
+      return index >= 0 && index < SIZE * SIZE ? index : -1;
+    },
     nearestIntersection(clientX, clientY) {
       return nearestIntersection(boardSvg, clientX, clientY, reversed);
     },

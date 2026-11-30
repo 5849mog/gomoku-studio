@@ -1,3 +1,4 @@
+import { pointSelector } from "../tests/board-selectors.js";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { writeFile, mkdir } from "node:fs/promises";
@@ -13,7 +14,7 @@ const waitReady = page => page.waitForFunction(() => document.querySelector("#st
 const stones = (page, color) => page.locator(`[data-color="${color}"]`).count();
 const freeIndex = page => page.evaluate(() => {
   const occupied = new Set([...document.querySelectorAll("[data-stone]")].map(node => Number(node.dataset.stone)));
-  return [...document.querySelectorAll("[data-index]")].map(node => Number(node.dataset.index)).find(index => !occupied.has(index));
+  return Array.from({ length: 225 }, (_, index) => index).find(index => !occupied.has(index));
 });
 function passed(name, detail = {}) { report.checks.push({ name, passed: true, ...detail }); console.log("PASS", name); }
 
@@ -89,21 +90,21 @@ try {
       await game.reload();
       await waitReady(game);
       assert.equal(await game.locator("#timeSelect").inputValue(), "1000");
-      await game.locator('[data-index="112"]').hover();
+      await game.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').hover();
       assert.equal(await game.locator(".hover-stone").count(), 1);
-      await game.locator('[data-index="112"]').click();
+      await game.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').click();
       assert.equal(await stones(game, 1), 1);
       await game.waitForFunction(() => document.querySelectorAll('[data-color="2"]').length === 1, undefined, { timeout: 15_000 });
       await waitReady(game);
       const workerCount = await game.evaluate(() => engineWorkerCreations);
-      await game.locator(`[data-index="${await freeIndex(game)}"]`).click();
+      await game.locator(`${pointSelector(await freeIndex(game))}`).click();
       await game.waitForFunction(() => document.querySelectorAll('[data-color="2"]').length === 2, undefined, { timeout: 15_000 });
       await waitReady(game);
       assert.equal(await stones(game, 1), 2);
       assert.equal(await game.evaluate(() => engineWorkerCreations), workerCount);
       if (channel === "chrome" && prefix === "ai") await game.screenshot({ path: "reports/desktop.png", fullPage: true });
       const free = await freeIndex(game);
-      await game.locator(`[data-index="${free}"]`).click();
+      await game.locator(`${pointSelector(free)}`).click();
       assert.equal(await game.locator("#timeSelect").isDisabled(), true);
       assert.equal(await game.locator("#undoButton").isDisabled(), false);
       assert.equal(await game.evaluate(() => engineWorkerCreations), workerCount);
@@ -112,7 +113,7 @@ try {
       assert.equal(await stones(game, 1), 2); assert.equal(await stones(game, 2), 2);
       await game.waitForTimeout(800);
       assert.equal(await stones(game, 2), 2);
-      await game.locator(`[data-index="${free}"]`).click();
+      await game.locator(`${pointSelector(free)}`).click();
       await game.locator("#restartButton").click();
       await waitReady(game);
       assert.equal(await game.locator("[data-stone]").count(), 0);
@@ -128,7 +129,7 @@ try {
       await ui.setOffline(true);
       await game.reload();
       await waitReady(game);
-      await game.locator('[data-index="112"]').click();
+      await game.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').click();
       await game.waitForFunction(() => document.querySelectorAll('[data-color="2"]').length === 1, undefined, { timeout: 15_000 });
       await game.goto(`${origin}/${prefix}/about.html`);
       assert.equal(await game.title(), "About Gomoku Studio");
@@ -146,7 +147,7 @@ try {
       const touch = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
       const mobile = await touch.newPage();
       await mobile.goto(`${origin}/plain/`); await waitReady(mobile);
-      const box = await mobile.locator('[data-index="112"]').boundingBox();
+      const box = await mobile.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').boundingBox();
       await mobile.touchscreen.tap(box.x + box.width/2, box.y + box.height/2);
       assert.equal(await stones(mobile, 1), 0); assert.equal(await mobile.locator(".pending-stone").count(), 1);
       await mobile.screenshot({ path: "reports/mobile.png", fullPage: true });
@@ -182,7 +183,7 @@ try {
       });
       const failGame = await searchFault.newPage();
       await failGame.goto(`${origin}/plain/`); await waitReady(failGame);
-      await failGame.locator('[data-index="112"]').click();
+      await failGame.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').click();
       await failGame.waitForFunction(() => !document.querySelector("#retryButton").hidden);
       assert.equal(await stones(failGame, 1), 1); assert.equal(await stones(failGame, 2), 0);
       await failGame.locator("#retryButton").click();

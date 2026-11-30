@@ -78,8 +78,8 @@
 .board-svg .pending-ring { stroke-dasharray: 3 2; transform-box: fill-box; transform-origin: center; animation: pendingOrbit 5s linear infinite; }
 .aim-guides line { stroke-dasharray: 5 4; animation: guideArrive 260ms ease-out; }
 .recommendation-marker, .turn-hint, .opening-proposal { transform-box: fill-box; transform-origin: center; animation: candidateArrive 360ms cubic-bezier(.16,.78,.28,1) backwards; }
-.recommendation-marker[data-rank="2"], .turn-hint[data-rank="2"] { animation-delay: 65ms; }
-.turn-hint[data-rank="3"] { animation-delay: 130ms; }
+.recommendation-marker[data-rank="2"], .turn-hint.hint-2 { animation-delay: 65ms; }
+.turn-hint.hint-3 { animation-delay: 130ms; }
 .answer-ring { transform-box: fill-box; transform-origin: center; animation: answerReveal 900ms cubic-bezier(.2,.7,.25,1); }
 .winning-connector { stroke-dasharray: 1; stroke-dashoffset: 1; animation: victoryDraw 720ms cubic-bezier(.3,.7,.25,1) 100ms forwards; }
 .winning-ring { transform-box: fill-box; transform-origin: center; animation: victoryStone 580ms cubic-bezier(.16,.8,.3,1) backwards; animation-delay: calc(260ms + var(--win-order, 0) * 70ms); }

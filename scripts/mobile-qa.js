@@ -1,3 +1,4 @@
+import { pointSelector } from "../tests/board-selectors.js";
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createDevServer } from './dev-server.js';
@@ -36,7 +37,7 @@ try{
   await page.screenshot({path:`${root}/.cache/mobile-layout/recommend-${viewport.width}.png`,fullPage:true});
   const index=await page.locator('[data-rank="1"]').getAttribute('data-recommendation');
   // Test the screen-to-SVG conversion directly, including the cropped viewBox.
-  const point=await page.locator(`[data-index="${index}"]`).evaluate(cell=>{
+  const point=await page.locator(`${pointSelector(index)}`).evaluate(cell=>{
    const svg=cell.ownerSVGElement,p=svg.createSVGPoint();p.x=Number(cell.getAttribute('cx'));p.y=Number(cell.getAttribute('cy'));
    const screen=p.matrixTransform(svg.getScreenCTM());return {x:screen.x,y:screen.y};
   });

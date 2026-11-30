@@ -31,7 +31,7 @@ try {
   await Promise.all([page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 30000 }), page.locator("#remoteConnect").click()]);
   await ready();
   await page.waitForFunction(() => document.querySelector("#openRemoteEngine")?.textContent.includes("线程"), null, { timeout: 30000 });
-  await page.locator('[data-index="112"]').click();
+  await page.locator('.hit-target:is([aria-label^="选择 H8 "],[aria-label="编辑 H8"])').click();
   await page.waitForFunction(() => document.querySelectorAll('#boardSvg [data-stone]').length === 2, null, { timeout: 30000 });
   await ready();
   assert.ok(searches > 0, "the protected app must use the remote transport");
