@@ -47,6 +47,16 @@ jobs:
           cp /tmp/gomoku-coordinate-engine.js engine.js
           trap - EXIT
           node scripts/engine-coordinate-guard-qa.js
+      - name: Verify local results require coordinates
+        shell: bash
+        run: |
+          cp engine.js /tmp/gomoku-required-coordinates.js
+          trap 'cp /tmp/gomoku-required-coordinates.js engine.js' EXIT
+          git show 801f163d03a0bd7c679b1c9ed31de8d29e6a8cf0:engine.js > engine.js
+          node scripts/engine-coordinate-guard-qa.js --baseline --drop-coordinates
+          cp /tmp/gomoku-required-coordinates.js engine.js
+          trap - EXIT
+          node scripts/engine-coordinate-guard-qa.js --drop-coordinates
       - name: Build current release assets for verification
         run: npm run prepare:release
       - name: Two-player direct connection

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { GomokuEngine, detectCapabilities, selectVariant } from "../engine.js";
+import { createEngineWorker } from "../remote-engine.js";
 
 class FakeWorker {
   sent = [];
@@ -284,4 +285,26 @@ test('a transport cannot change the board snapshot used to reject occupied resul
   assert.equal(changed, 1); assert.equal(worker.sent.at(-1).board[112], 0);
   worker.send({ type: 'move', requestId: 1, result: { index: 112, x: 7, y: 7 } });
   await assert.rejects(job, /无效/); engine.dispose();
+});
+
+test('bundled local workers require complete matching coordinates while custom adapters remain compatible', async () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'Worker');
+  let worker;
+  globalThis.Worker = class extends FakeWorker { constructor() { super(); worker = this; } };
+  try {
+    for (const result of [{ index: 113 }, { index: 113, x: 8 }, { index: 113, y: 7 }]) {
+      const engine = new GomokuEngine({ workerFactory: () => createEngineWorker(new URL('https://example.test/worker.js')) });
+      const job = engine.search({ board: position(), sideToMove: 2, requestId: 1 });
+      worker.send({ type: 'ready' }); await Promise.resolve();
+      worker.send({ type: 'move', requestId: 1, result });
+      await assert.rejects(job, /无效落点/); engine.dispose();
+    }
+    const engine = new GomokuEngine({ workerFactory: () => createEngineWorker(new URL('https://example.test/worker.js')) });
+    const job = engine.search({ board: position(), sideToMove: 2, requestId: 2 });
+    worker.send({ type: 'ready' }); await Promise.resolve();
+    worker.send({ type: 'move', requestId: 2, result: { index: 113, x: 8, y: 7 } });
+    assert.equal((await job).index, 113); engine.dispose();
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, 'Worker', descriptor); else delete globalThis.Worker;
+  }
 });

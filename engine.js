@@ -1,5 +1,5 @@
 import { SIZE, validatePosition, validIndex } from "./game-rules.js";
-import { createEngineWorker } from "./remote-engine.js";
+import { createEngineWorker, requiresLocalCoordinates } from "./remote-engine.js";
 
 export const ENGINE_BASE = new URL("./engine/rapfi-250615/", import.meta.url);
 export const MEMORY_BYTES = 256 * 1024 * 1024;
@@ -54,6 +54,7 @@ export class GomokuEngine {
     try {
       const worker = this.workerFactory();
       this.worker = worker;
+      const requireCoordinates = requiresLocalCoordinates(worker);
       const receiveMessage = ({ data }) => {
         if (generation !== this.generation || worker !== this.worker) return;
         if (data.type === "ready") {
@@ -90,7 +91,8 @@ export class GomokuEngine {
             // Optional coordinates must describe the same point as the index.
             const consistent = move => (move.x === undefined || move.x === move.index % SIZE)
               && (move.y === undefined || move.y === Math.floor(move.index / SIZE));
-            if (!result || !isAllowed(result.index) || !consistent(result)) {
+            if (!result || !isAllowed(result.index) || !consistent(result)
+              || (requireCoordinates && (!Number.isInteger(result.x) || !Number.isInteger(result.y)))) {
               this.fail(new Error("引擎返回了无效落点"));
               return;
             }

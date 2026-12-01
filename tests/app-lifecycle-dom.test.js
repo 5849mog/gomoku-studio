@@ -46,7 +46,15 @@ async function environment(page, { saved = null, failSearch = false, blockSave =
           ...(data.multiPV>1 ? {recommendations:alternatives.map(index=>({index, ...(completeAssessment ? {score:20, depth:12, winRate:.55} : {})}))} : {}) } });
       });
     }
-    emit(data) { if (!this.dead) this.onmessage?.({ data }); }
+    emit(data) {
+      // A local engine result always carries both protocol coordinates.
+      if (data.type === 'move' && Number.isInteger(data.result?.index)
+          && data.result.x === undefined && data.result.y === undefined) {
+        const index = data.result.index;
+        data = { ...data, result: { ...data.result, x: index % 15, y: Math.floor(index / 15) } };
+      }
+      if (!this.dead) this.onmessage?.({ data });
+    }
   };
   const original = new Map();
   for (const [key, value] of Object.entries(values)) { original.set(key, Object.getOwnPropertyDescriptor(globalThis, key)); Object.defineProperty(globalThis, key, { value, configurable: true, writable: true }); }
