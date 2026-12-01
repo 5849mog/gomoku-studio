@@ -144,9 +144,17 @@ export class HttpRemoteWorker extends RemoteWorkerEvents {
 
 const remoteWorker = (settings, options) => usesHttpRelay(settings) ? new HttpRemoteWorker(settings, options) : new RemoteWorker(settings, options);
 
+// The bundled local worker always supplies both coordinates. Keep this
+// information out of the worker-shaped remote and custom adapter contracts.
+const localWorkers = new WeakSet();
+export const requiresLocalCoordinates = worker => localWorkers.has(worker);
+
 export function createEngineWorker(url) {
   const settings = readRemoteSettings();
-  return settings ? remoteWorker(settings) : new Worker(url);
+  if (settings) return remoteWorker(settings);
+  const worker = new Worker(url);
+  localWorkers.add(worker);
+  return worker;
 }
 export async function probeRemote(settings) {
   const health = new URL(remoteAddress(settings.url)); health.protocol = health.protocol === "wss:" ? "https:" : "http:"; health.pathname = "/health";
