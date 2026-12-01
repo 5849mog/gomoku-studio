@@ -5,22 +5,25 @@ import { OpeningSession } from '../opening-session.js';
 
 const source = process.argv.includes('--source');
 const baseline = process.argv.includes('--baseline');
-if (baseline && !source) throw Error('Baseline requires source mode');
+const legacyBaseline = process.argv.includes('--legacy-baseline');
+if ((baseline || legacyBaseline) && !source) throw Error('Baseline requires source mode');
+const acceptsSynthetic = baseline || legacyBaseline;
 const server = await createDevServer({ port: 0, source, isolated: false });
 const origin = `http://127.0.0.1:${server.address().port}/${source ? '__source__/' : 'plain/'}`;
 const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) });
 const record = new OpeningSession({ rule: 'freestyle', workflow: 'duel', initialBlackSeat: null }).record();
 const contexts = [];
-async function open({ touch = false } = {}) {
+async function open({ touch = false, legacyPreference = false } = {}) {
   const context = await browser.newContext({ serviceWorkers: 'block', ...(touch ? { isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } } : {}) });
   contexts.push(context);
-  await context.addInitScript(({ record, source }) => {
+  await context.addInitScript(({ record, source, legacyPreference }) => {
     const scope = source ? '/__source__/' : '/plain/';
     localStorage.setItem(`gomoku-opening:${scope}:v1`, JSON.stringify({ unified: true, record, perspective: 1 }));
     localStorage.setItem('gomoku-pondering', 'false');
     localStorage.setItem('gomoku-thinking-ms', '100');
-    localStorage.removeItem('gomoku-assisted-input');
-  }, { record, source });
+    if (legacyPreference) localStorage.setItem('gomoku-assisted-input', 'true');
+    else localStorage.removeItem('gomoku-assisted-input');
+  }, { record, source, legacyPreference });
   const page = await context.newPage();
   await page.goto(origin + '?view=simple');
   await page.waitForFunction(() => document.querySelector('#boardSvg')?.dataset.stage === 'setup', null, { timeout: 60000 });
@@ -41,7 +44,8 @@ async function scriptMove(page) {
   });
 }
 try {
-  const page = await open();
+  const page = await open({ legacyPreference: legacyBaseline });
+  if (legacyBaseline) assert.equal(await page.evaluate(() => localStorage.getItem('gomoku-assisted-input')), 'true');
   const startAttempt = await page.evaluate(() => {
     const button = document.querySelector('#simpleOpeningFlow [data-flow-action="start"][data-value="0"]');
     if (!button) throw Error('Start control missing');
@@ -50,12 +54,12 @@ try {
     return { trusted, stage: document.querySelector('#boardSvg').dataset.stage };
   });
   assert.equal(startAttempt.trusted, false);
-  assert.equal(startAttempt.stage, baseline ? 'play' : 'setup');
-  if (!baseline) await start(page).click();
+  assert.equal(startAttempt.stage, acceptsSynthetic ? 'play' : 'setup');
+  if (!acceptsSynthetic) await start(page).click();
   await ready(page);
   const synthetic = await scriptMove(page);
-  assert.deepEqual(synthetic, { clicks: 1, trusted: false, black: baseline ? 1 : 0 });
-  if (!baseline) {
+  assert.deepEqual(synthetic, { clicks: 1, trusted: false, black: acceptsSynthetic ? 1 : 0 });
+  if (!acceptsSynthetic) {
     const blockedKeys = await page.evaluate(() => {
       const board = document.querySelector('#boardSvg'); board.focus();
       board.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
@@ -71,11 +75,16 @@ try {
     const point = touch.locator('#boardSvg .hit-target[aria-label^="选择 H8 "]');
     await point.tap(); await point.tap();
     await touch.waitForSelector('#boardSvg [data-stone="112"][data-color="1"]');
-    const compatibility = await open(); await start(compatibility).click(); await ready(compatibility);
-    await compatibility.locator('[data-quick-trigger]').click();
-    await compatibility.locator('#simpleQuickTools [data-input-compat]').click();
-    assert.equal(await compatibility.locator('#simpleQuickTools [data-input-compat]').getAttribute('aria-checked'), 'true');
-    assert.deepEqual(await scriptMove(compatibility), { clicks: 1, trusted: false, black: 1 });
+    const legacy = await open({ legacyPreference: true });
+    assert.equal(await legacy.locator('[data-input-compat], #lanInputCompatibility').count(), 0);
+    const legacyStage = await legacy.evaluate(() => {
+      document.querySelector('#simpleOpeningFlow [data-flow-action="start"][data-value="0"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      return document.querySelector('#boardSvg').dataset.stage;
+    });
+    assert.equal(legacyStage, 'setup');
+    await start(legacy).click(); await ready(legacy);
+    assert.deepEqual(await scriptMove(legacy), { clicks: 1, trusted: false, black: 0 });
+    assert.equal(await legacy.evaluate(() => localStorage.getItem('gomoku-assisted-input')), 'true');
   }
-  console.log(`PASS ${baseline ? 'baseline accepts synthetic input' : source ? 'source protects input' : 'published input protection'}: ${JSON.stringify({ startAttempt, synthetic })}`);
+  console.log(`PASS ${baseline ? 'baseline accepts synthetic input' : legacyBaseline ? 'legacy opt-in accepts synthetic input' : source ? 'source protects input including legacy preference' : 'published input protection including legacy preference'}: ${JSON.stringify({ startAttempt, synthetic })}`);
 } finally { await Promise.all(contexts.map(context => context.close())); await browser.close(); await new Promise(resolve => server.close(resolve)); }

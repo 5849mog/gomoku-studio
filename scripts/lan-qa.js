@@ -8,11 +8,16 @@ const server = await createDevServer({ port: 0, source, isolated: false });
 const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) });
 const contexts = [await browser.newContext({ serviceWorkers: 'block' }), await browser.newContext({ serviceWorkers: 'block' })];
 try {
+  await Promise.all(contexts.map(c => c.addInitScript(() => localStorage.setItem('gomoku-assisted-input', 'true'))));
   const pages = await Promise.all(contexts.map(c => c.newPage()));
   const errors = [];
   pages.forEach(page => page.on('pageerror', error => errors.push(error.message)));
   const url = `http://127.0.0.1:${server.address().port}/${source ? '__source__/' : ''}lan.html`;
   await Promise.all(pages.map(page => page.goto(url)));
+  for (const page of pages) {
+    assert.equal(await page.locator('#lanInputCompatibility, [data-input-compat]').count(), 0);
+    assert.equal(await page.evaluate(() => localStorage.getItem('gomoku-assisted-input')), 'true');
+  }
   const [host, guest] = pages;
   await host.locator('#host').click();
   await host.waitForFunction(() => document.querySelector('#outgoing').value.length > 20);
@@ -39,5 +44,5 @@ try {
   await host.locator('#disconnect').click();
   await guest.getByText(/对方已结束联机/).waitFor({timeout:10000});
   assert.deepEqual(errors, []);
-  console.log(`PASS ${source ? 'source' : 'published'}: WebRTC offer/answer, invalid code, two peers, win and disconnect`);
+  console.log(`PASS ${source ? 'source' : 'published'}: WebRTC offer/answer, legacy preference ignored, two peers, win and disconnect`);
 } finally { await Promise.all(contexts.map(c => c.close())); await browser.close(); await new Promise(r => server.close(r)); }

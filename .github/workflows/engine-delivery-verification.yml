@@ -41,10 +41,15 @@ jobs:
         shell: bash
         run: |
           cp opening-app.js /tmp/gomoku-input-app.js
-          trap 'cp /tmp/gomoku-input-app.js opening-app.js' EXIT
+          cp input-policy.js /tmp/gomoku-input-policy.js
+          trap 'cp /tmp/gomoku-input-app.js opening-app.js; cp /tmp/gomoku-input-policy.js input-policy.js' EXIT
           git show 497f6d1f67301a07f5a3fd5fb06068afb8d07e97:opening-app.js > opening-app.js
           node scripts/trusted-input-qa.js --source --baseline
+          git show c1933eca207eb1bc6d60fafec9b70c673fb259ab:opening-app.js > opening-app.js
+          git show c1933eca207eb1bc6d60fafec9b70c673fb259ab:input-policy.js > input-policy.js
+          node scripts/trusted-input-qa.js --source --legacy-baseline
           cp /tmp/gomoku-input-app.js opening-app.js
+          cp /tmp/gomoku-input-policy.js input-policy.js
           trap - EXIT
           node scripts/trusted-input-qa.js --source
       - name: Verify coordinate consistency with a real engine

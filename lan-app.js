@@ -1,17 +1,10 @@
 import { createBoardView } from './board-view.js';
 import { createLanGame } from './lan-game.js';
 import { createLanPeer } from './lan-peer.js';
-import { createInputPolicy } from './input-policy.js';
+import { acceptsTrustedInput } from './input-policy.js';
 
 const $ = selector => document.querySelector(selector);
 const board = $('#lanBoard'), view = createBoardView(board);
-const inputPolicy = createInputPolicy();
-const compatibility = $('#lanInputCompatibility');
-compatibility.setAttribute('aria-checked', String(inputPolicy.compatible));
-compatibility.addEventListener('click', () => {
-  inputPolicy.setCompatible(!inputPolicy.compatible);
-  compatibility.setAttribute('aria-checked', String(inputPolicy.compatible));
-});
 let peer, game, role, connected = false, generation = 0, cursor = 112, working = false;
 const colorName = color => color === 1 ? '黑棋' : '白棋';
 function render() {
@@ -112,13 +105,13 @@ function play(index) {
   catch (error) { peer?.close(); $('#message').textContent = error.message; }
 }
 board.addEventListener('click', event => {
-  if (!inputPolicy.accepts(event)) { if (connected) $('#status').textContent = '未执行模拟输入；如需辅助设备，请开启辅助输入兼容'; return; }
+  if (!acceptsTrustedInput(event)) { if (connected) $('#status').textContent = '未执行模拟输入，请直接使用鼠标、触屏或键盘落子'; return; }
   const target = view.indexForTarget(event.target);
   const index = target >= 0 ? target : view.nearestIntersection(event.clientX, event.clientY);
   play(index);
 });
 board.addEventListener('keydown', event => {
-  if (!inputPolicy.accepts(event)) return;
+  if (!acceptsTrustedInput(event)) return;
   const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -15, ArrowDown: 15 }[event.key];
   if (delta !== undefined) {
     event.preventDefault();
