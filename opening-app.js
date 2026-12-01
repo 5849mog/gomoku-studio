@@ -34,10 +34,13 @@ import { TurnHints, HINT_COUNT, HINT_SLICE_MS } from "./turn-hints.js";
 import { createSoundFeedback } from "./sound.js";
 import { createGameMotion } from "./game-motion.js";
 import { migratePublishedStorage } from "./site-storage.js";
+import { createInputPolicy } from "./input-policy.js";
 let siteMigration = null;
 try { siteMigration = migratePublishedStorage(localStorage); }
 catch { siteMigration = "storage-failed"; }
 const $ = selector => document.querySelector(selector), svg = $("#boardSvg"), view = createBoardView(svg);
+const inputPolicy = createInputPolicy();
+const inputNotice = "未执行模拟输入；如需辅助设备，请在设置中开启辅助输入兼容。";
 const loupe = createBoardLoupe(svg);
 const motion = createGameMotion({ root: document.documentElement, board: svg, status: $("#stateText"), frame: svg.closest(".board-frame"), notice: $("#gameNotice") });
 const sound = createSoundFeedback({ storage: localStorage });
@@ -599,11 +602,12 @@ const dialogs = createOpeningDialogs({ getSession: () => session, onNew: newGame
 $("#recommendationLegend").addEventListener("click", event => {
   const button = event.target.closest("[data-preview-point]");
   const index = Number(button?.dataset.previewPoint);
-  if (button) previewPoint(index);
+  if (button && inputPolicy.accepts(event)) previewPoint(index);
 });
 svg.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight Home End PageUp PageDown [ ] Enter Space 1 2 N B R Z P");
 const indexAt = event => { const index = view.indexForTarget(event.target); return index >= 0 ? index : view.nearestIntersection(event.clientX, event.clientY); };
 svg.addEventListener("pointerdown", event => {
+  if (!inputPolicy.accepts(event)) return;
   pointerType = event.pointerType;
   if (pointerType === "mouse") boardContact = null;
   else if (event.isPrimary === false) {
@@ -621,6 +625,7 @@ svg.addEventListener("pointerdown", event => {
   if (keyboardActive) { keyboardActive = false; renderBoard(); boardFacts?.render(); }
 });
 svg.addEventListener("pointermove", event => {
+  if (!inputPolicy.accepts(event)) return;
   if (event.pointerType !== "mouse") {
     if (boardContact?.id !== event.pointerId || boardContact.cancelled) return;
     if (Math.hypot(event.clientX - boardContact.x, event.clientY - boardContact.y) > 12) boardContact.gesture = true;
@@ -636,11 +641,13 @@ svg.addEventListener("pointermove", event => {
   if (hover !== next) { hover = next; renderBoard(); }
 });
 svg.addEventListener("pointerup", event => {
+  if (!inputPolicy.accepts(event)) return;
   if (boardContact?.id !== event.pointerId) return;
   loupe.hide();
   if (boardContact.aiming && boardContact.gesture && !boardContact.cancelled) previewPoint(boardContact.aimIndex);
 });
 svg.addEventListener("pointercancel", event => {
+  if (!inputPolicy.accepts(event)) return;
   if (boardContact?.id !== event.pointerId) return;
   boardContact.gesture = boardContact.cancelled = true; loupe.hide();
 });
@@ -649,6 +656,7 @@ svg.addEventListener("focusout", event => {
   if (keyboardActive && !svg.contains(event.relatedTarget)) { keyboardActive = false; renderBoard(); boardFacts?.render(); }
 });
 svg.addEventListener("click", event => {
+  if (!inputPolicy.accepts(event)) { notify(inputNotice, true); return; }
   if (event.detail !== 0 && (event.pointerType || pointerType) !== "mouse" && boardContact?.gesture) return;
   if (!interactive()) return; const index = indexAt(event);
   if (!session.canPoint(index)) {
@@ -666,6 +674,7 @@ function recommendFromKeyboard(event) {
   else button.click();
 }
 svg.addEventListener("keydown", event => {
+  if (!inputPolicy.accepts(event)) return;
   recommendFromKeyboard(event);
   if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   if (selfPlay && paused && event.key === "ArrowRight") return;
@@ -699,6 +708,7 @@ svg.addEventListener("keydown", event => {
 });
 for (const root of [$("#openingFlow"), $("#simpleOpeningFlow")]) root.addEventListener("click", event => {
   const button = event.target.closest("[data-flow-action]"); if (!button || button.disabled) return;
+  if (!inputPolicy.accepts(event)) { notify(inputNotice, true); return; }
   const { flowAction: action, value } = button.dataset;
   if (action === "start" && session.stage === "setup") { cancel(); commit({ type: "start", initialBlackSeat: Number(value) }); placeForcedCenter(); void prepare(); }
   else if (action === "decision") decision(value);
@@ -719,7 +729,10 @@ for (const root of [$("#openingFlow"), $("#simpleOpeningFlow")]) root.addEventLi
   }
 });
 for (const button of [$("#recommendButton"), $("#simpleRecommendButton")]) {
-  button.onclick = () => pending >= 0 ? void place(pending) : void recommend();
+  button.onclick = event => {
+    if (pending >= 0 && !inputPolicy.accepts(event)) { notify(inputNotice, true); return; }
+    return pending >= 0 ? void place(pending) : void recommend();
+  };
 }
 $("#undoButton").onclick = () => { if (pending >= 0 && !busy) { pending = -1; render(); return; } if (!session.events.length) return; paused=false;selfPlay=false;cancel(); boardMotion="undo"; const plan = openingBook.snapshot(session); session = session.undo();
   // A system-placed mandatory center is not a separate decision to undo.
@@ -817,6 +830,16 @@ enhancements = setupGameEnhancements({
     return engine.search({ ...options, requestId: ++requestId });
   }
 });
+function syncInputCompatibility() {
+  for (const button of document.querySelectorAll('[data-input-compat]')) button.setAttribute('aria-checked', String(inputPolicy.compatible));
+}
+document.addEventListener('click', event => {
+  if (!event.target.closest?.('[data-input-compat]')) return;
+  const enabled = inputPolicy.setCompatible(!inputPolicy.compatible);
+  syncInputCompatibility();
+  notify(enabled ? '辅助输入兼容已开启，允许模拟输入。' : '辅助输入兼容已关闭。');
+});
+syncInputCompatibility();
 inspector = setupMatchInspector();
 const updateGate = createSafeUpdateGate({
   state: () => ({ untouched:updateLaunchUntouched, loadSafe:updateLoadSafe, hidden:document.hidden, modal, busy, pending:pending>=0, forbidden:Boolean(forbiddenInput) }),

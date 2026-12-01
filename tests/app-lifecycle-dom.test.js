@@ -17,6 +17,27 @@ async function environment(page, { saved = null, failSearch = false, blockSave =
   const html = await readFile(new URL('../' + page, import.meta.url), 'utf8');
   const dom = new JSDOM(html, { url: `https://example.com/ai/${page}?view=simple`, pretendToBeVisual: true });
   dom.window.HTMLCanvasElement.prototype.getContext = () => ({});
+  // JSDOM cannot generate browser-trusted input. Supply a trusted-event test
+  // double for application behavior; real input and rejection are checked in
+  // Chromium by scripts/trusted-input-qa.js without this shim.
+  const trusted = event => new Proxy(event, { get(target, key) {
+    if (key === 'isTrusted') return true;
+    const value = Reflect.get(target, key, target);
+    return typeof value === 'function' ? value.bind(target) : value;
+  } });
+  for (const selector of ['#boardSvg', '#openingFlow', '#simpleOpeningFlow', '#recommendationLegend']) {
+    const node = dom.window.document.querySelector(selector), add = node.addEventListener;
+    node.addEventListener = function(type, listener, options) {
+      return add.call(this, type, event => listener.call(this, trusted(event)), options);
+    };
+  }
+  const onclick = Object.getOwnPropertyDescriptor(dom.window.HTMLElement.prototype, 'onclick');
+  for (const selector of ['#recommendButton', '#simpleRecommendButton']) {
+    const node = dom.window.document.querySelector(selector);
+    Object.defineProperty(node, 'onclick', { configurable: true,
+      get() { return onclick.get.call(this); },
+      set(listener) { onclick.set.call(this, listener && function(event) { return listener.call(this, trusted(event)); }); } });
+  }
   const resizeObservers=[];
   const values = { window: dom.window, document: dom.window.document, location: dom.window.location, history: dom.window.history, localStorage: dom.window.localStorage,
     navigator: { hardwareConcurrency: 2 }, MutationObserver: dom.window.MutationObserver, Event: dom.window.Event, ResizeObserver: class {
@@ -103,6 +124,21 @@ test('flow render bookkeeping is not exposed on live elements and game actions s
   await settled();
   assert.ok(flows.some((root,index)=>root.textContent!==before[index]));
   assert.ok(flows.every(root=>!root.hasAttribute('data-content-key')));
+ } finally { f.close(); }
+});
+test('assistive input compatibility can be enabled and disabled from either menu', async () => {
+ const f = await environment('index.html');
+ try {
+  await f.load();
+  const full = document.querySelector('#recordMenu [data-input-compat]');
+  const simple = document.querySelector('#simpleQuickTools [data-input-compat]');
+  assert.equal(full.getAttribute('aria-checked'), 'false');
+  full.click();
+  assert.equal(simple.getAttribute('aria-checked'), 'true');
+  assert.equal(localStorage.getItem('gomoku-assisted-input'), 'true');
+  simple.click();
+  assert.equal(full.getAttribute('aria-checked'), 'false');
+  assert.equal(localStorage.getItem('gomoku-assisted-input'), 'false');
  } finally { f.close(); }
 });
 function savedSession(f) { return replaySession(JSON.parse(localStorage.getItem(f.storageKey)).record); }

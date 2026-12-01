@@ -50,6 +50,7 @@ export function createQuickSettings(document, status) {
               <button class="quick-switch" type="button" data-hints data-ui-icon="eye" role="switch" aria-checked="true">棋盘提示${TRACK}</button>
               <button class="quick-switch" type="button" data-ponder data-ui-icon="engine" role="switch" aria-checked="true">后台思考${TRACK}</button>
               <button class="quick-switch" type="button" data-sound data-ui-icon="audio" role="switch" aria-checked="false">落子音效${TRACK}</button>
+              <button class="quick-switch" type="button" data-input-compat role="switch" aria-checked="false" title="开启后允许辅助设备或测试工具生成的模拟输入，并关闭相关限制">辅助输入兼容${TRACK}</button>
             </div>
             <button class="quick-takeover" type="button" data-takeover data-ui-icon="bot" aria-pressed="false" hidden>AI 接管我方</button>
           </div>
