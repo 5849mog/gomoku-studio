@@ -126,19 +126,13 @@ test('flow render bookkeeping is not exposed on live elements and game actions s
   assert.ok(flows.every(root=>!root.hasAttribute('data-content-key')));
  } finally { f.close(); }
 });
-test('assistive input compatibility can be enabled and disabled from either menu', async () => {
+test('previous input compatibility preference is ignored and controls are absent', async () => {
  const f = await environment('index.html');
  try {
+  localStorage.setItem('gomoku-assisted-input', 'true');
   await f.load();
-  const full = document.querySelector('#recordMenu [data-input-compat]');
-  const simple = document.querySelector('#simpleQuickTools [data-input-compat]');
-  assert.equal(full.getAttribute('aria-checked'), 'false');
-  full.click();
-  assert.equal(simple.getAttribute('aria-checked'), 'true');
+  assert.equal(document.querySelectorAll('[data-input-compat]').length, 0);
   assert.equal(localStorage.getItem('gomoku-assisted-input'), 'true');
-  simple.click();
-  assert.equal(full.getAttribute('aria-checked'), 'false');
-  assert.equal(localStorage.getItem('gomoku-assisted-input'), 'false');
  } finally { f.close(); }
 });
 function savedSession(f) { return replaySession(JSON.parse(localStorage.getItem(f.storageKey)).record); }
