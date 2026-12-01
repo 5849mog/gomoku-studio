@@ -25,8 +25,11 @@ try {
   const answer = await guest.locator('#outgoing').inputValue();
   await host.locator('#incoming').fill(answer); await host.locator('#submit').click();
   await Promise.all(pages.map(page => page.locator('#connected').waitFor({ timeout: 30000 })));
+  await host.locator(`#lanBoard ${pointSelector(0)}`).dispatchEvent('click');
+  assert.equal(await host.locator('#lanBoard [data-stone]').count(), 0);
+  assert.equal(await guest.locator('#lanBoard [data-stone]').count(), 0);
   for (const [page,index] of [[host,0],[guest,15],[host,1],[guest,16],[host,2],[guest,17],[host,3],[guest,18],[host,4]]) {
-    await page.locator(`#lanBoard ${pointSelector(index)}`).dispatchEvent('click');
+    await page.locator(`#lanBoard ${pointSelector(index)}`).click({ force: true });
     await Promise.all(pages.map(p => p.locator(`#lanBoard [data-stone="${index}"]`).waitFor({timeout:10000})));
   }
   for (const page of pages) {

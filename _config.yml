@@ -41,6 +41,7 @@ exclude:
   - "image-board.js"
   - "image-grid.js"
   - "image-import-ui.js"
+  - "input-policy.js"
   - "lan-app.js"
   - "lan-game.js"
   - "lan-peer.js"

@@ -37,6 +37,16 @@ jobs:
           cp /tmp/gomoku-current-engine.js engine.js
       - name: Verify new receiver with real engine and board
         run: npm run test:engine-message
+      - name: Verify synthetic input protection against previous release
+        shell: bash
+        run: |
+          cp opening-app.js /tmp/gomoku-input-app.js
+          trap 'cp /tmp/gomoku-input-app.js opening-app.js' EXIT
+          git show 497f6d1f67301a07f5a3fd5fb06068afb8d07e97:opening-app.js > opening-app.js
+          node scripts/trusted-input-qa.js --source --baseline
+          cp /tmp/gomoku-input-app.js opening-app.js
+          trap - EXIT
+          node scripts/trusted-input-qa.js --source
       - name: Verify coordinate consistency with a real engine
         shell: bash
         run: |
@@ -59,6 +69,8 @@ jobs:
           node scripts/engine-coordinate-guard-qa.js --drop-coordinates
       - name: Build current release assets for verification
         run: npm run prepare:release
+      - name: Verify published input handling
+        run: node scripts/trusted-input-qa.js
       - name: Two-player direct connection
         run: |
           node --test tests/lan-game.test.js

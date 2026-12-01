@@ -54,6 +54,7 @@
     "test:dev-source": "node scripts/dev-source-qa.js",
     "test:engine-message": "node scripts/engine-message-qa.js",
     "test:engine-coordinate-guard": "node scripts/engine-coordinate-guard-qa.js",
+    "test:input-guard": "node scripts/trusted-input-qa.js",
     "test:lan": "node scripts/lan-qa.js",
     "test:engine-message-simulation": "node scripts/engine-message-simulation.js",
     "test:protected-remote": "node scripts/protected-remote-qa.js",
