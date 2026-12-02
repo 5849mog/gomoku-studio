@@ -138,6 +138,7 @@ try {
 
     const phone = await open({ simple: true, touch: true });
     await phone.locator('[data-quick-trigger]').tap();
+    await phone.locator('[data-quick-tab="tools"]').tap();
     const [quickChooser] = await Promise.all([phone.waitForEvent('filechooser'), phone.locator('[data-quick-import]').tap()]);
     await quickChooser.setFiles(recordPath);
     await phone.locator('#recordDialog').waitFor({ state: 'visible' });
