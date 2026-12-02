@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import { trustedInputFixture } from './dom-trusted-input.js';
 import { createRecord } from '../game-record.js';
 import { OpeningSession, replaySession } from '../opening-session.js';
 import { reviewFrames } from '../game-review.js';
@@ -25,8 +26,8 @@ test('backup roundtrip preserves metadata, merges safely, skips repeats and neve
  const collision=store();collision.archive.capture(createRecord([113],1));assert.deepEqual(collision.archive.importBackup(text),{added:1,skipped:0});assert.deepEqual(collision.archive.importBackup(text),{added:0,skipped:1});assert.equal(collision.archive.list().length,2);
 });
 test('backup preview is non-mutating until explicitly confirmed',async()=>{
- const dom=new JSDOM('<div id="root"></div>',{url:'https://example.com'}),original=globalThis.document;globalThis.document=dom.window.document;
- try {const a=store(),b=store();a.archive.capture(won());const text=a.archive.exportBackup(),root=document.querySelector('#root'),ui=createArchiveUi(root,{archive:b.archive,close(){},resume(){},review(){},exportRecord(){}});ui.open();const input=root.querySelector('[data-backup-file]');await input.onchange({target:{files:[{size:text.length,text:async()=>text}],value:''}});assert.equal(b.archive.list().length,0);assert.match(root.querySelector('[data-backup-preview]').textContent,/1 局/);root.querySelector('[data-backup-confirm]').click();assert.equal(b.archive.list().length,1);ui.dispose();}finally{globalThis.document=original;dom.window.close();}
+ const dom=new JSDOM('<div id="root"></div>',{url:'https://example.com'}),original=globalThis.document;globalThis.document=dom.window.document;const trusted=trustedInputFixture(dom);
+ try {const a=store(),b=store();a.archive.capture(won());const text=a.archive.exportBackup(),root=document.querySelector('#root'),ui=createArchiveUi(root,{archive:b.archive,close(){},resume(){},review(){},exportRecord(){}});ui.open();const input=root.querySelector('[data-backup-file]');trusted.files(input,[{size:text.length,text:async()=>text}]);input.dispatchEvent(new dom.window.Event('change'));assert.equal(root.querySelector('[data-backup-confirm]').hidden,true);await trusted.dispatch(input,'change');assert.equal(b.archive.list().length,0);assert.match(root.querySelector('[data-backup-preview]').textContent,/1 局/);root.querySelector('[data-backup-confirm]').click();assert.equal(b.archive.list().length,0);await trusted.dispatch(root.querySelector('[data-backup-confirm]'));assert.equal(b.archive.list().length,1);ui.dispose();}finally{globalThis.document=original;dom.window.close();}
 });
 test('PNG renderer draws real stones and labels proposals separately',async()=>{
  const text=[],arcs=[];const gradient={addColorStop(){}};const ctx={createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},arc(...args){arcs.push(args)},fill(){},fillText(...args){text.push(args)}};

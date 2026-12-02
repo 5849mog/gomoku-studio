@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
+import { trustedInputFixture } from './dom-trusted-input.js';
 import { createRecord } from '../game-record.js';
 import { createGameArchive } from '../game-archive.js';
 import { createArchiveUi } from '../archive-ui.js';
@@ -148,12 +149,12 @@ test('archive can review an unfinished game, search its result and reset all fil
 });
 
 test('selecting another backup invalidates the old preview while the new file is still reading', async () => {
- const dom=new JSDOM('<div id="root"></div>',{url:'https://example.com/ai/'}),finish=bind(dom);
+ const dom=new JSDOM('<div id="root"></div>',{url:'https://example.com/ai/'}),finish=bind(dom),trusted=trustedInputFixture(dom);
  try {
   const archive=createGameArchive({storage:dom.window.localStorage,page:'backup'});archive.capture(createRecord([112],1));
   const root=document.querySelector('#root'),ui=createArchiveUi(root,{archive,close(){},resume(){},review(){},exportRecord(){}}),input=root.querySelector('[data-backup-file]');ui.open();
-  const text=archive.exportBackup();await input.onchange({target:{files:[{size:text.length,text:async()=>text}],value:''}});assert.equal(root.querySelector('[data-backup-confirm]').hidden,false);
-  let complete;const loading=input.onchange({target:{files:[{size:10,text:()=>new Promise(resolve=>{complete=resolve;})}],value:''}});
+  const text=archive.exportBackup();trusted.files(input,[{size:text.length,text:async()=>text}]);await trusted.dispatch(input,'change');assert.equal(root.querySelector('[data-backup-confirm]').hidden,false);
+  let complete;trusted.files(input,[{size:10,text:()=>new Promise(resolve=>{complete=resolve;})}]);const loading=trusted.dispatch(input,'change');
   assert.equal(root.querySelector('[data-backup-confirm]').hidden,true);complete('invalid');await loading;assert.equal(root.querySelector('[data-backup-confirm]').hidden,true);assert.match(root.querySelector('.archive-notice').textContent,/无法读取/);ui.dispose();
  } finally {finish();}
 });

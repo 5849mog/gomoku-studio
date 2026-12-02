@@ -762,7 +762,7 @@ document.addEventListener("keydown", event => {
 });
 display = setupDisplayModes({ onNewGame: requestNewGame, onChange: () => { hover = -1; inspector?.layout(); render(); }, onOpenSettings: dialogs.openModes });
 $("#simpleColor").addEventListener("keydown", recommendFromKeyboard);
-setupRecordUi({ getRecord: () => session.record(), notify, onModalChange: onModal,
+const recordUi = setupRecordUi({ getRecord: () => session.record(), notify, onModalChange: onModal,
   applyRecord: record => { restoreArchived({ record }); return persist(); }
 });
 function saveForBackground() {
@@ -799,6 +799,7 @@ document.addEventListener("keydown", event => {
   else if(event.key==="ArrowRight" && paused){event.preventDefault();stepThinking();}
 });
 enhancements = setupGameEnhancements({
+  openRecordImport: recordUi.openImport,
   sound,
   spectatorSettings: spectator,
   onSpectatorChange: (key,value) => {
@@ -863,7 +864,7 @@ const links = setupPositionLinks({ getRecord: () => session.record(), onModal, n
 });
 const share = $("button[data-share-position]");
 const shareSimple = $("button[data-quick-share]");
-if (share) share.onclick = () => links.share($("#recordMenu > summary"));
-if (shareSimple) shareSimple.onclick = () => links.share($("[data-quick-trigger]"));
+if (share) share.addEventListener("click", event => { if (acceptsTrustedInput(event)) links.share($("#recordMenu > summary")); });
+if (shareSimple) shareSimple.addEventListener("click", event => { if (acceptsTrustedInput(event)) links.share($("[data-quick-trigger]")); });
 links.showSharedPosition();
 placeForcedCenter(); render(); void prepare(); if (location.hash === "guide") dialogs.openGuide();

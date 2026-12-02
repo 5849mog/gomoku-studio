@@ -52,6 +52,21 @@ jobs:
           cp /tmp/gomoku-input-policy.js input-policy.js
           trap - EXIT
           node scripts/trusted-input-qa.js --source
+      - name: Verify record import and export input handling
+        shell: bash
+        run: |
+          for file in opening-app.js game-enhancements.js record-ui.js; do
+            cp "$file" "/tmp/gomoku-record-$file"
+            git show 68597a76d358ff9c963c314c49d6991232c761d2:"$file" > "$file"
+          done
+          restore_record_sources() {
+            for file in opening-app.js game-enhancements.js record-ui.js; do cp "/tmp/gomoku-record-$file" "$file"; done
+          }
+          trap restore_record_sources EXIT
+          node scripts/record-input-qa.js --source --baseline
+          restore_record_sources
+          trap - EXIT
+          node scripts/record-input-qa.js --source
       - name: Verify coordinate consistency with a real engine
         shell: bash
         run: |
@@ -75,7 +90,9 @@ jobs:
       - name: Build current release assets for verification
         run: npm run prepare:release
       - name: Verify published input handling
-        run: node scripts/trusted-input-qa.js
+        run: |
+          node scripts/trusted-input-qa.js
+          node scripts/record-input-qa.js
       - name: Two-player direct connection
         run: |
           node --test tests/lan-game.test.js
