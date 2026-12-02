@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { createDevServer } from './dev-server.js';
 import { OpeningSession } from '../opening-session.js';
@@ -14,6 +16,11 @@ const initial = new OpeningSession({ rule: 'freestyle', workflow: 'duel', initia
 const incoming = new OpeningSession({ rule: 'freestyle', workflow: 'follow', initialBlackSeat: 0 });
 for (const index of [112, 113]) incoming.apply({ type: 'stone', index });
 const recordText = JSON.stringify(incoming.record());
+// Playwright's in-memory File payload dispatches synthetic change events.
+// A real path uses the browser's file-input protocol and trusted events.
+const fixtureDirectory = await mkdtemp(join(tmpdir(), 'gomoku-record-qa-'));
+const recordPath = join(fixtureDirectory, 'import.json');
+await writeFile(recordPath, recordText);
 const contexts = [];
 async function open({ simple = false, touch = false } = {}) {
   const context = await browser.newContext({ serviceWorkers: 'block', acceptDownloads: true,
@@ -112,9 +119,9 @@ try {
     await actual.evaluate(() => document.querySelector('#recordFile').addEventListener('change', event => { window.__realFileChangeTrusted = event.isTrusted; }, { once: true }));
     await actual.locator('#recordMenu > summary').click();
     const [chooser] = await Promise.all([actual.waitForEvent('filechooser'), actual.locator('#importRecord').click()]);
-    await chooser.setFiles({ name: 'import.json', mimeType: 'application/json', buffer: Buffer.from(recordText) });
-    await actual.locator('#recordDialog').waitFor({ state: 'visible' });
+    await chooser.setFiles(recordPath);
     assert.equal(await actual.evaluate(() => window.__realFileChangeTrusted), true);
+    await actual.locator('#recordDialog').waitFor({ state: 'visible' });
     await actual.locator('#confirmImport').dispatchEvent('click');
     assert.equal(await actual.locator('#recordDialog').isVisible(), true);
     await actual.locator('#confirmImport').click();
@@ -132,7 +139,7 @@ try {
     const phone = await open({ simple: true, touch: true });
     await phone.locator('[data-quick-trigger]').tap();
     const [quickChooser] = await Promise.all([phone.waitForEvent('filechooser'), phone.locator('[data-quick-import]').tap()]);
-    await quickChooser.setFiles({ name: 'import.json', mimeType: 'application/json', buffer: Buffer.from(recordText) });
+    await quickChooser.setFiles(recordPath);
     await phone.locator('#recordDialog').waitFor({ state: 'visible' });
     await phone.locator('#confirmImport').tap();
     await phone.locator('#recordDialog').waitFor({ state: 'hidden' });
@@ -155,7 +162,9 @@ try {
     const backupText = await readFile(await backup.path(), 'utf8');
     assert.ok(JSON.parse(backupText).entries.length);
     const [backupChooser] = await Promise.all([phone.waitForEvent('filechooser'), phone.locator('.archive-backup label.image-picker').tap()]);
-    await backupChooser.setFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(backupText) });
+    const backupPath = join(fixtureDirectory, 'backup.json');
+    await writeFile(backupPath, backupText);
+    await backupChooser.setFiles(backupPath);
     await phone.locator('[data-backup-confirm]').waitFor({ state: 'visible' });
     await phone.locator('[data-backup-confirm]').dispatchEvent('click');
     assert.equal(await phone.locator('[data-backup-confirm]').isVisible(), true);
@@ -178,4 +187,5 @@ try {
 } finally {
   await Promise.all(contexts.map(context => context.close()));
   await browser.close(); await new Promise(resolve => server.close(resolve));
+  await rm(fixtureDirectory, { recursive: true, force: true });
 }
