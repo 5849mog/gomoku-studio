@@ -6,6 +6,7 @@ import { exportName, downloadText, downloadBlob } from "./export-utils.js";
 import { sessionSgf } from "./session-records.js";
 import { boardImageBlob } from "./board-image.js";
 import { analyzeOpeningReview } from "./opening-review.js";
+import { acceptsTrustedInput } from "./input-policy.js";
 
 export function createReviewUi(root, { search, cancelSearch, close, newGame, branch }) {
   root.innerHTML = `<header class="tool-header"><h2>本局复盘</h2><div><button type="button" data-close>返回结果</button><button type="button" data-new>新局</button></div></header>
@@ -79,17 +80,18 @@ export function createReviewUi(root, { search, cancelSearch, close, newGame, bra
     try { const record = reviewBranch(savedRecord, step); stopPlayback(); branch(record); }
     catch (error) { $(".tool-message").textContent = `无法继续：${error.message}`; }
   };
-  $("[data-save-frame]").onclick=async()=>{
+  $("[data-save-frame]").addEventListener('click',async event=>{
+    if(!acceptsTrustedInput(event))return;
     if(!review)return;const frame=review.frames[step],selected=step;
     try {const blob=await boardImageBlob({board:frame.board,lastMove:frame.lastMove,candidates:frame.candidates});downloadBlob(blob,exportName(`review-${selected}`,"png"));$(".tool-message").textContent="棋盘图已导出。";}
     catch(error){$(".tool-message").textContent=`保存图片失败：${error.message}`;}
-  };
+  });
   function exportFrame(format) {
     try {const record=step===review.frames.length-1?savedRecord:reviewBranch(savedRecord,step);const text=format==='sgf'?sessionSgf(record):JSON.stringify(record,null,2)+'\n';downloadText(text,exportName(`review-${step}`,format==='sgf'?'sgf':'gomoku.json'),format==='sgf'?'application/x-go-sgf':'application/json');$(".tool-message").textContent=format==='sgf'&&record.rule&&record.rule!=='freestyle'?`第 ${step} 步 SGF 已导出；完整开局操作请使用五目棋谱。`:`第 ${step} 步棋谱已导出。`;}
     catch(error){$(".tool-message").textContent=`导出失败：${error.message}`;}
   }
-  $("[data-save-position]").onclick=()=>exportFrame('json');
-  $("[data-save-sgf]").onclick=()=>exportFrame('sgf');
+  $("[data-save-position]").addEventListener('click',event=>{if(acceptsTrustedInput(event))exportFrame('json');});
+  $("[data-save-sgf]").addEventListener('click',event=>{if(acceptsTrustedInput(event))exportFrame('sgf');});
   $("[data-deep-review]").onclick=()=>{controller?.abort();cancelSearch();void open(savedRecord,true);};
   async function open(record,deep=false) {
       stopPlayback();controller?.abort();

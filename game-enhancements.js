@@ -6,10 +6,11 @@ import { createArchiveUi } from "./archive-ui.js";
 import { boardImageBlob } from "./board-image.js";
 import { sessionSgf, sessionFromRecord } from "./session-records.js";
 import { exportName, downloadText, downloadBlob } from "./export-utils.js";
+import { acceptsTrustedInput } from "./input-policy.js";
 
 // Inline quick controls and full-page workspaces share one lifecycle. Neither
 // workspace uses a popup or modifies the live game while it is being inspected.
-export function setupGameEnhancements({ getPosition, getRecord, applyRecord, onWorkspace, search, cancelSearch, newGame, archive, resumeRecord, pauseSearch, resumeSearch, exitSimple, sound, notify, getControlState, toggleHints, toggleSelfPlay, spectatorSettings, onSpectatorChange, stepSelfPlay }) {
+export function setupGameEnhancements({ getPosition, getRecord, applyRecord, onWorkspace, search, cancelSearch, newGame, archive, resumeRecord, pauseSearch, resumeSearch, exitSimple, sound, notify, getControlState, toggleHints, toggleSelfPlay, spectatorSettings, onSpectatorChange, stepSelfPlay, openRecordImport }) {
   const $ = selector => document.querySelector(selector), shell = $(".app-shell");
   const status = document.createElement("div"); status.id = "simpleStatusRow"; status.className = "simple-status-row";
   const rate = $("#simpleWinRate"); rate.before(status); status.append(rate);
@@ -37,7 +38,10 @@ export function setupGameEnhancements({ getPosition, getRecord, applyRecord, onW
     { attributes: true, attributeFilter: ["hidden", "class"], childList: true, characterData: true, subtree: true });
   const workspace = document.createElement("section"); workspace.className = "enhancement-workspace"; workspace.hidden = true;
   panel.querySelector("[data-quick-setup]").onclick = () => { collapse({ immediate: true }); $("#openSetup").click(); };
-  panel.querySelector("[data-quick-import]").onclick = () => { collapse({ immediate: true }); $("#importRecord").click(); };
+  panel.querySelector("[data-quick-import]").addEventListener("click", event => {
+    if (!acceptsTrustedInput(event)) return;
+    collapse({ immediate: true }); openRecordImport?.(event);
+  });
   panel.querySelector("[data-full-view]").onclick = () => { collapse({ immediate: true }); exitSimple?.(); };
   workspace.setAttribute("aria-label", "对局工具"); workspace.tabIndex = -1; document.body.append(workspace);
   const imageRoot = document.createElement("div"), reviewRoot = document.createElement("div"), archiveRoot=document.createElement("div"); imageRoot.hidden = reviewRoot.hidden = archiveRoot.hidden = true; workspace.append(imageRoot, reviewRoot,archiveRoot);
@@ -121,8 +125,8 @@ export function setupGameEnhancements({ getPosition, getRecord, applyRecord, onW
     const blob=await snapshotImage();
     downloadBlob(blob,exportName('board','png')); notify?.('棋盘图片已导出');
   } catch(error) { notify?.(`保存图片失败：${error.message}`,true); } };
-  panel.querySelector('[data-quick-save]').onclick = () => { collapse(); void saveImage(); };
-  const fullBoardImage=document.createElement('button');fullBoardImage.type='button';fullBoardImage.dataset.uiIcon='camera';fullBoardImage.textContent='保存棋盘图';fullBoardImage.onclick=()=>{ $("#recordMenu").open=false;void saveImage(); };$(".record-options").append(fullBoardImage);
+  panel.querySelector('[data-quick-save]').addEventListener('click', event => { if (!acceptsTrustedInput(event)) return; collapse(); void saveImage(); });
+  const fullBoardImage=document.createElement('button');fullBoardImage.type='button';fullBoardImage.dataset.uiIcon='camera';fullBoardImage.textContent='保存棋盘图';fullBoardImage.addEventListener('click',event=>{ if (!acceptsTrustedInput(event)) return; $("#recordMenu").open=false;void saveImage(); });$(".record-options").append(fullBoardImage);
   const fullCopy = document.createElement("button"); fullCopy.type = "button"; fullCopy.dataset.uiIcon = "copy"; fullCopy.textContent = "复制棋盘图";
   $(".record-options").append(fullCopy);
   const simpleCopy = panel.querySelector("[data-copy-board]");
@@ -140,8 +144,8 @@ export function setupGameEnhancements({ getPosition, getRecord, applyRecord, onW
       }
     } catch (error) { notify?.(`无法生成棋盘图：${error.message}`, true); }
   }
-  fullCopy.onclick = () => { $("#recordMenu").open = false; void copyImage(); };
-  simpleCopy.onclick = () => { collapse(); void copyImage(); };
+  fullCopy.addEventListener('click', event => { if (!acceptsTrustedInput(event)) return; $("#recordMenu").open = false; void copyImage(); });
+  simpleCopy.addEventListener('click', event => { if (!acceptsTrustedInput(event)) return; collapse(); void copyImage(); });
   const copyRecord = async format => { try {
     if (!navigator.clipboard?.writeText) throw new Error('当前浏览器不支持复制，请使用文件导出');
     const record=getRecord(), text=format==='sgf'?sessionSgf(record):JSON.stringify(record,null,2);
@@ -149,8 +153,8 @@ export function setupGameEnhancements({ getPosition, getRecord, applyRecord, onW
   } catch(error) { notify?.(`复制失败：${error.message}`,true); } };
   for(const format of ['sgf','json']) {
     const label=format==='sgf'?'复制 SGF':'复制五目棋谱';
-    const full=document.createElement('button');full.type='button';full.dataset.uiIcon='copy';full.textContent=label;full.onclick=()=>{$('#recordMenu').open=false;void copyRecord(format);};$('.record-options').append(full);
-    panel.querySelector(`[data-quick-copy=${format}]`).onclick = () => { collapse(); void copyRecord(format); };
+    const full=document.createElement('button');full.type='button';full.dataset.uiIcon='copy';full.textContent=label;full.addEventListener('click',event=>{if(!acceptsTrustedInput(event))return;$('#recordMenu').open=false;void copyRecord(format);});$('.record-options').append(full);
+    panel.querySelector(`[data-quick-copy=${format}]`).addEventListener('click', event => { if (!acceptsTrustedInput(event)) return; collapse(); void copyRecord(format); });
   }
   const quickHints = panel.querySelector("[data-hints]"), quickSelf = panel.querySelector("[data-takeover]");
   const fullHints = document.createElement("button"), fullSelf = document.createElement("button");

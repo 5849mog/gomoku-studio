@@ -1,6 +1,7 @@
 import { createBoardView } from "./board-view.js";
 import { coordinate, RULES } from "./opening-session.js";
 import { decodePositionLink, encodePositionLink } from "./position-link.js";
+import { acceptsTrustedInput } from "./input-policy.js";
 
 export function setupPositionLinks({ getRecord, onModal, onLoad, notify }) {
   const root = document.createElement("div");
@@ -50,7 +51,8 @@ export function setupPositionLinks({ getRecord, onModal, onLoad, notify }) {
     }
   }
   cancel.onclick = () => dialog.close();
-  proceed.onclick = async () => {
+  proceed.addEventListener("click", async event => {
+    if (!acceptsTrustedInput(event)) return;
     if (incoming) {
       try { onLoad(incoming.record()); dialog.close(); }
       catch { notify("无法载入共享棋局，已保留本局", true); }
@@ -58,7 +60,7 @@ export function setupPositionLinks({ getRecord, onModal, onLoad, notify }) {
     }
     try { await navigator.clipboard.writeText(input.value); notify("棋局链接已复制"); dialog.close(); }
     catch { input.focus(); input.select(); notify("已选中链接，可直接复制"); }
-  };
+  });
   dialog.addEventListener("close", () => {
     if (incoming) clearLink();
     incoming = null;
