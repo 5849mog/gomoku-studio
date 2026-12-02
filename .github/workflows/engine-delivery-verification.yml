@@ -47,6 +47,9 @@ jobs:
           node scripts/trusted-input-qa.js --source --baseline
           git show c1933eca207eb1bc6d60fafec9b70c673fb259ab:opening-app.js > opening-app.js
           git show c1933eca207eb1bc6d60fafec9b70c673fb259ab:input-policy.js > input-policy.js
+          # New record controls import this helper; the legacy board still uses
+          # its unchanged createInputPolicy and the saved opt-in below.
+          printf '\nexport const acceptsTrustedInput = event => event?.isTrusted === true;\n' >> input-policy.js
           node scripts/trusted-input-qa.js --source --legacy-baseline
           cp /tmp/gomoku-input-app.js opening-app.js
           cp /tmp/gomoku-input-policy.js input-policy.js
